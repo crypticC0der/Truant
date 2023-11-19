@@ -136,7 +136,7 @@ int main()
 	Shader computeShader = Shader("compute.glsl");
 	errorHandle();
 
-	screenShader.setUniform1i("screen", 0);
+	screenShader.set1i("screen", 0);
 
 	int i=0;
 	while (!glfwWindowShouldClose(window))
