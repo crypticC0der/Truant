@@ -8,7 +8,7 @@
 
 
 const unsigned int SCREEN_WIDTH = 1920;
-const unsigned int SCREEN_HEIGHT = 1080;
+const unsigned int SCREEN_HEIGHT = 1180;
 
 const unsigned short OPENGL_MAJOR_VERSION = 4;
 const unsigned short OPENGL_MINOR_VERSION = 6;
@@ -62,7 +62,7 @@ void main()
     for(int i=-1;i<2;i++){
 		for(int j=-1;j<2;j++){
 			if(i!=0 || j !=0){
-                v=imageLoad(previous,ivec2(pixel_coords.x+j,pixel_coords.y+i)).x;
+                v=imageLoad(previous,ivec2((pixel_coords.x+j)%1920,(pixel_coords.y+i)%1080)).x;
                 if (v==2) s+=1;
 			}
 		}
@@ -165,12 +165,15 @@ int main()
 	int s;
 	for(int i=0;i<SCREEN_HEIGHT;i++){
 	for(int j=0;j<SCREEN_WIDTH;j++){
-		s= ((rand()%5) >>1);
+		// s= ((rand()%5) >>1);
 		for(int k=0;k<4;k++){
-			tex_color_data[k+ 4*(j + i*SCREEN_WIDTH)]=s;
+			tex_color_data[k+ 4*(j + i*SCREEN_WIDTH)]=0;
 		}
 	}
 	}
+	tex_color_data[4*(10+300*SCREEN_WIDTH)]=2;
+	tex_color_data[4*(11+300*SCREEN_WIDTH)]=2;
+
 	glBindTexture(GL_TEXTURE_2D,inputTex);
 	glTextureStorage2D(inputTex, 1, GL_RGBA32F, SCREEN_WIDTH, SCREEN_HEIGHT);
 	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, GL_RGBA, GL_FLOAT, tex_color_data);
