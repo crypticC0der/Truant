@@ -63,14 +63,16 @@ void main()
 		for(int j=-1;j<2;j++){
 			if(i!=0 || j !=0){
                 v=imageLoad(previous,ivec2((pixel_coords.x+j)%1920,(pixel_coords.y+i)%1080)).x;
-                if (v==2) s+=1;
+                if (v==1) s+=1;
 			}
 		}
     }
-    if(s==2 && pixel.r<1){
-		imageStore(new, pixel_coords, vec4(2,2,2,2));
+    if(s==3){
+		imageStore(new, pixel_coords, vec4(1,1,1,1));
+    } else if (s!=2) {
+		imageStore(new, pixel_coords, vec4(0,0,0,0));
 	} else {
-		imageStore(new, pixel_coords, floor(pixel.rrrr/2));
+		imageStore(new, pixel_coords, pixel.rrrr);
 	}
 })";
 
@@ -165,12 +167,13 @@ int main()
 	int s;
 	for(int i=0;i<SCREEN_HEIGHT;i++){
 	for(int j=0;j<SCREEN_WIDTH;j++){
-		// s= ((rand()%5) >>1);
+		s= (rand()%2);
 		for(int k=0;k<4;k++){
-			tex_color_data[k+ 4*(j + i*SCREEN_WIDTH)]=0;
+			tex_color_data[k+ 4*(j + i*SCREEN_WIDTH)]=s;
 		}
 	}
 	}
+
 	tex_color_data[4*(10+300*SCREEN_WIDTH)]=2;
 	tex_color_data[4*(11+300*SCREEN_WIDTH)]=2;
 
