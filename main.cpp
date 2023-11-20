@@ -69,8 +69,8 @@ int main()
     // start GLEW extension handler
     glewExperimental = GL_TRUE;
     glewInit();
-	// glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT+25);
-	glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+	glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT+25);
+	// glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
 
 	uint VAO, VBO, EBO;
@@ -133,7 +133,7 @@ int main()
 	//sgader compilation
 	errorHandle();
 	Shader screenShader = Shader("vertex.glsl","fragment.glsl");
-	Shader computeShader = Shader("compute.glsl");
+	HotShader computeShader = HotShader("compute.glsl");
 	errorHandle();
 
 	screenShader.set1i("screen", 0);
@@ -145,13 +145,14 @@ int main()
 	auto t0 = std::chrono::high_resolution_clock::now();
 	while (!glfwWindowShouldClose(window))
 	{
+		std::cout << computeShader.tryRefresh() << std::endl;
 		glfwGetCursorPos(window, mpos, (mpos+1));
 
 		auto t1 = std::chrono::high_resolution_clock::now();
 		t= std::chrono::duration_cast<std::chrono::nanoseconds>
 			(t1-t0).count()/(1e10);
-		std::cout << t << std::endl;
-		std::cout << mpos[0] << ", "<<mpos[1]<<std::endl;
+		// std::cout << t << std::endl;
+		// std::cout << mpos[0] << ", "<<mpos[1]<<std::endl;
 
 
 		computeShader.use();

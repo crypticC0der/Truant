@@ -6,12 +6,10 @@ uniform float time;
 uniform vec2 mouse;
 uniform vec2 resolution;
 
-//this is borked
 float rand(vec2 co){
     return fract(sin(dot(co,
-						 mouse + 19.0
-						 * vec2(12.9898, 78.233) ))
-				 * time*17.0);
+						 vec2(time+7.274, mouse.x + 8.233) ))
+				 * 177364.236);
 }
 
 void main()
