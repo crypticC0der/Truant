@@ -12,6 +12,9 @@ class Shader{
 		void use();
 		void setM4(const std::string &name,float* values) const;
 		void set1i(const std::string &name,int value) const;
+		void set1f(const std::string &name,float value) const;
+		void set2f(const std::string &name,float* value) const;
+		void set2f(const std::string &name,double* value) const;
 };
 
 Shader::Shader(const char* vertexPath,const char* fragmentPath){
@@ -127,6 +130,19 @@ void Shader::setM4(const std::string &name,float * v) const{
 	glUniformMatrix4fv(glGetUniformLocation(ID,name.c_str()),1,GL_FALSE,v);
 }
 
+void Shader::set2f(const std::string &name,double* v) const{
+	glUniform2f(glGetUniformLocation(ID,name.c_str()),v[0],v[1]);
+}
+
+void Shader::set2f(const std::string &name,float* v) const{
+	glUniform2f(glGetUniformLocation(ID,name.c_str()),v[0],v[1]);
+}
+
 void Shader::set1i(const std::string &name,int value) const{
 	glUniform1i(glGetUniformLocation(ID,name.c_str()),value);
+}
+
+
+void Shader::set1f(const std::string &name,float value) const{
+	glUniform1f(glGetUniformLocation(ID,name.c_str()),value);
 }

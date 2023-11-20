@@ -1,3 +1,4 @@
+#include <bits/chrono.h>
 #include <cstdio>
 #include<iostream>
 #include <GL/glew.h>
@@ -58,16 +59,18 @@ int main()
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, OPENGL_MAJOR_VERSION);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, OPENGL_MINOR_VERSION);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-	glfwWindowHint(GLFW_DECORATED, GLFW_TRUE); // Remove the border and titlebar..
+	glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
 
-	GLFWwindow* window = glfwCreateWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "test", NULL, NULL);
+	GLFWwindow* window =
+		glfwCreateWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "test", NULL, NULL);
 	glfwMakeContextCurrent(window);
 	glfwSwapInterval(vSync);
 
     // start GLEW extension handler
     glewExperimental = GL_TRUE;
     glewInit();
-	glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT+25);
+	// glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT+25);
+	glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
 
 	uint VAO, VBO, EBO;
@@ -84,7 +87,8 @@ int main()
 
 	glEnableVertexArrayAttrib(VAO, 1);
 	glVertexArrayAttribBinding(VAO, 1, 0);
-	glVertexArrayAttribFormat(VAO, 1, 2, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat));
+	glVertexArrayAttribFormat(VAO, 1, 2, GL_FLOAT, GL_FALSE,
+							  3 * sizeof(GLfloat));
 
 	glVertexArrayVertexBuffer(VAO, 0, VBO, 0, 5 * sizeof(GLfloat));
 	glVertexArrayElementBuffer(VAO, EBO);
@@ -111,24 +115,20 @@ int main()
 	for(int j=0;j<SCREEN_WIDTH;j++){
 		s= (rand()%2);
 		for(int k=0;k<4;k++){
-			tex_color_data[k+ 4*(j + i*SCREEN_WIDTH)]=s;
+			tex_color_data[k+ 4*(j + i*SCREEN_WIDTH)]=0;
 		}
 	}
 	}
 
-	tex_color_data[4*(10+300*SCREEN_WIDTH)]=2;
-	tex_color_data[4*(11+300*SCREEN_WIDTH)]=2;
-
 	glBindTexture(GL_TEXTURE_2D,inputTex);
 	glTextureStorage2D(inputTex, 1, GL_RGBA32F, SCREEN_WIDTH, SCREEN_HEIGHT);
-	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, GL_RGBA, GL_FLOAT, tex_color_data);
+	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
+					GL_RGBA, GL_FLOAT, tex_color_data);
 
 	glTextureParameteri(inputTex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTextureParameteri(inputTex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     glTextureParameteri(inputTex, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTextureParameteri(inputTex, GL_TEXTURE_WRAP_T, GL_REPEAT);
-
-	// glTextureSubImage2D(inputTex,0,0,0,SCREEN_WIDTH,SCREEN_HEIGHT,GL_RGBA,GL_FLOAT,tex_color_data);
 
 	//sgader compilation
 	errorHandle();
@@ -139,30 +139,55 @@ int main()
 	screenShader.set1i("screen", 0);
 
 	int i=0;
+	float t;
+
+	double *mpos = new double[2];
+	auto t0 = std::chrono::high_resolution_clock::now();
 	while (!glfwWindowShouldClose(window))
 	{
+		glfwGetCursorPos(window, mpos, (mpos+1));
+
+		auto t1 = std::chrono::high_resolution_clock::now();
+		t= std::chrono::duration_cast<std::chrono::nanoseconds>
+			(t1-t0).count()/(1e10);
+		std::cout << t << std::endl;
+		std::cout << mpos[0] << ", "<<mpos[1]<<std::endl;
+
+
 		computeShader.use();
+		computeShader.set1f("time",t);
+		computeShader.set2f("mouse",mpos);
+		computeShader.set2f("resolution",
+							new float[]{SCREEN_WIDTH,SCREEN_HEIGHT});
 
 		if (i%2==0){
-			glBindImageTexture(0, inputTex, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA32F);
-			glBindImageTexture(1, screenTex, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
+			glBindImageTexture(0, inputTex, 0,
+							   GL_FALSE, 0, GL_READ_ONLY, GL_RGBA32F);
+			glBindImageTexture(1, screenTex, 0,
+							   GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
 		}else{
-			glBindImageTexture(0, screenTex, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA32F);
-			glBindImageTexture(1, inputTex, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
+			glBindImageTexture(0, screenTex, 0,
+							   GL_FALSE, 0, GL_READ_ONLY, GL_RGBA32F);
+			glBindImageTexture(1, inputTex, 0,
+							   GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
 		}
 		i++;
 		if(i%60==0){
 			std::cout << "frame: " << i <<std::endl;
 		}
 
-		glDispatchCompute(std::ceil(SCREEN_WIDTH / 32), std::ceil(SCREEN_HEIGHT / 32), 1);
+		glDispatchCompute(
+			std::ceil(SCREEN_WIDTH / 32),
+			std::ceil(SCREEN_HEIGHT / 32),
+			1);
 		glMemoryBarrier(GL_ALL_BARRIER_BITS);
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		screenShader.use();
 		glBindVertexArray(VAO);
-		glDrawElements(GL_TRIANGLES, sizeof(indices) / sizeof(indices[0]), GL_UNSIGNED_INT, 0);
+		glDrawElements(GL_TRIANGLES, sizeof(indices) / sizeof(indices[0]),
+					   GL_UNSIGNED_INT, 0);
 
 		glfwSwapBuffers(window);
 		glfwPollEvents();
