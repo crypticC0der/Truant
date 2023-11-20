@@ -1,8 +1,10 @@
 #include<GL/glew.h>
+#include <cstddef>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 
 class Shader{
 	public:
@@ -142,7 +144,79 @@ void Shader::set1i(const std::string &name,int value) const{
 	glUniform1i(glGetUniformLocation(ID,name.c_str()),value);
 }
 
-
 void Shader::set1f(const std::string &name,float value) const{
 	glUniform1f(glGetUniformLocation(ID,name.c_str()),value);
+}
+
+class HotShader : public Shader{
+	public:
+		char** filePaths;
+		std::hash<std::string> hasher;
+		size_t hash;
+		HotShader(char* vPath,char* fPath);
+		HotShader(char* cPath);
+		bool tryRefresh();
+};
+
+HotShader::HotShader(char* vPath,char* fPath) :
+	Shader(vPath,fPath){
+	filePaths = new char*[2];
+	filePaths[0] = vPath;
+	filePaths[1] = fPath;
+}
+
+
+HotShader::HotShader(char* cPath) :
+	Shader(cPath){
+	filePaths = new char*[1];
+	filePaths[0] = cPath;
+	hash = hasher(cPath);
+}
+
+bool HotShader::tryRefresh(){
+	std::string computeCode;
+	std::ifstream cShaderFile;
+	cShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
+	try{
+		cShaderFile.open(filePaths[0]);
+		std::stringstream cShaderStream;
+
+		cShaderStream << cShaderFile.rdbuf();
+
+		cShaderFile.close();
+
+		computeCode = cShaderStream.str();
+		size_t nhash = hasher(computeCode);
+		if(nhash==hash){
+			return false;
+		}
+		hash=nhash;
+	}catch(std::ifstream::failure e){
+		std::cout << "ERR"<<std::endl;
+	}
+	const char* cShaderCode = computeCode.c_str();
+
+	unsigned int compute;
+	int success;
+	char infoLog[512];
+
+	compute= glCreateShader(GL_COMPUTE_SHADER);
+	glShaderSource(compute,1,&cShaderCode,NULL);
+	glCompileShader(compute);
+	glGetShaderiv(compute,GL_COMPILE_STATUS,&success);
+	if(!success){
+		glGetShaderInfoLog(compute,512,NULL,infoLog);
+		std::cout << "compute compilation err " << infoLog << std::endl;
+	}
+
+	ID=glCreateProgram();
+	glAttachShader(ID,compute);
+	glLinkProgram(ID);
+	glGetProgramiv(ID,GL_LINK_STATUS,&success);
+	if(!success){
+		glGetShaderInfoLog(ID,512,NULL,infoLog);
+		std::cout << "link err " << infoLog << std::endl;
+	}
+	glDeleteShader(compute);
+	return true;
 }
