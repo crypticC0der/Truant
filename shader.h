@@ -155,8 +155,12 @@ class HotShader : public Shader{
 		size_t hash;
 		HotShader(char* vPath,char* fPath);
 		HotShader(char* cPath);
+		~HotShader(){
+			free(filePaths);
+		}
 		bool tryRefresh();
 };
+
 
 HotShader::HotShader(char* vPath,char* fPath) :
 	Shader(vPath,fPath){
