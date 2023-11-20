@@ -6,12 +6,15 @@ uniform float time;
 uniform vec2 mouse;
 uniform vec2 resolution;
 
+const float p=0.01;
+const float f=0.000000000;
 int calls=0;
 
 float rand(vec2 co){
 	calls+=1;
     return fract(sin(dot(co + calls,
-						 vec2(time+7.274, .8317*mouse.y + 3.1873*mouse.x + 78.233) ))
+						 vec2(time+7.274,
+							  0.8317*mouse.y + 3.1873*mouse.x + 78.233) ))
 				 * (calls+7364.236));
 }
 
@@ -25,15 +28,22 @@ void main()
 		for(int j=-1;j<2;j++){
 			if(i!=0 || j !=0){
                 v=imageLoad(previous,ivec2((pixel_coords.x+j)%1920,(pixel_coords.y+i)%1080)).x;
-                if (v==1) s+=1;
+                // if (v==2) s+=1;
+                if (v==2) s+=1;
 			}
 		}
     }
 
-		imageStore(new,pixel_coords,vec4(rand(pixel_coords/resolution),
-										 rand(pixel_coords/resolution),
-										 rand(pixel_coords/resolution),
-										 rand(pixel_coords/resolution)));
+	float r = rand(pixel_coords/resolution);
+	if(pixel.x==0 && r < p){
+		imageStore(new,pixel_coords,vec4(1));
+	} else if(pixel.x==1 && (r < f || s>0)){
+		imageStore(new,pixel_coords,vec4(2));
+	} else if(pixel.x==2){
+		imageStore(new,pixel_coords,vec4(0));
+	}else{
+		imageStore(new,pixel_coords,pixel);
+	}
 
     // if(s==3){
 	// 	imageStore(new, pixel_coords, vec4(1,1,1,1));
@@ -42,6 +52,16 @@ void main()
 	// } else {
 	// 	imageStore(new, pixel_coords, pixel.rrrr);
 	// }
+
+
+    // if(s==1){
+	// 	imageStore(new, pixel_coords, vec4(1,1,1,1));
+    // } else if (s!=2) {
+	// 	imageStore(new, pixel_coords, vec4(0,0,0,0));
+	// } else {
+	// 	imageStore(new, pixel_coords, pixel.rrrr);
+	// }
+
 }
 
 //TODO automate creation of

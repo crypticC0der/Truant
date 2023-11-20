@@ -15,7 +15,7 @@ const unsigned int SCREEN_HEIGHT = 1080;
 const unsigned short OPENGL_MAJOR_VERSION = 4;
 const unsigned short OPENGL_MINOR_VERSION = 6;
 
-bool vSync = true;
+bool vSync = false;
 
 float vertices[] =
 {
@@ -124,6 +124,7 @@ int main()
 	glTextureStorage2D(inputTex, 1, GL_RGBA32F, SCREEN_WIDTH, SCREEN_HEIGHT);
 	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
 					GL_RGBA, GL_FLOAT, tex_color_data);
+	free(tex_color_data);
 
 	glTextureParameteri(inputTex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTextureParameteri(inputTex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -141,16 +142,21 @@ int main()
 	int i=0;
 	float t;
 
-	double *mpos = new double[2];
+
+	float res[2] = {SCREEN_WIDTH,SCREEN_HEIGHT};
+	double mpos[] = {0,0};
 	auto t0 = std::chrono::high_resolution_clock::now();
+	auto pstep = std::chrono::high_resolution_clock::now();
 	while (!glfwWindowShouldClose(window))
 	{
-		std::cout << computeShader.tryRefresh() << std::endl;
 		glfwGetCursorPos(window, mpos, (mpos+1));
+		if(mpos[0]>0 && mpos[0]<200){
+			computeShader.tryRefresh();
+		}
 
 		auto t1 = std::chrono::high_resolution_clock::now();
 		t= std::chrono::duration_cast<std::chrono::nanoseconds>
-			(t1-t0).count()/(1e10);
+			(t1-t0).count()/(1e9);
 		// std::cout << t << std::endl;
 		// std::cout << mpos[0] << ", "<<mpos[1]<<std::endl;
 
@@ -158,8 +164,7 @@ int main()
 		computeShader.use();
 		computeShader.set1f("time",t);
 		computeShader.set2f("mouse",mpos);
-		computeShader.set2f("resolution",
-							new float[]{SCREEN_WIDTH,SCREEN_HEIGHT});
+		computeShader.set2f("resolution",res);
 
 		if (i%2==0){
 			glBindImageTexture(0, inputTex, 0,
@@ -174,7 +179,9 @@ int main()
 		}
 		i++;
 		if(i%60==0){
-			std::cout << "frame: " << i <<std::endl;
+			float sec= std::chrono::duration_cast<std::chrono::milliseconds>(t1-pstep).count()/1e3;
+			std::cout << "fps: " << 60.0/sec <<std::endl;
+			pstep=t1;
 		}
 
 		glDispatchCompute(
