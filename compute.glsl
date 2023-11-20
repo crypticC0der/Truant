@@ -6,10 +6,13 @@ uniform float time;
 uniform vec2 mouse;
 uniform vec2 resolution;
 
+int calls=0;
+
 float rand(vec2 co){
-    return fract(sin(dot(co,
-						 vec2(time+7.274, mouse.x + 8.233) ))
-				 * 177364.236);
+	calls+=1;
+    return fract(sin(dot(co + calls,
+						 vec2(time+7.274, .8317*mouse.y + 3.1873*mouse.x + 78.233) ))
+				 * (calls+7364.236));
 }
 
 void main()
@@ -27,11 +30,10 @@ void main()
 		}
     }
 
-	if(rand(pixel_coords/resolution)<0.5){
-		imageStore(new,pixel_coords,vec4(1,1,1,1));
-	}else{
-		imageStore(new,pixel_coords,vec4(0,0,0,0));
-	}
+		imageStore(new,pixel_coords,vec4(rand(pixel_coords/resolution),
+										 rand(pixel_coords/resolution),
+										 rand(pixel_coords/resolution),
+										 rand(pixel_coords/resolution)));
 
     // if(s==3){
 	// 	imageStore(new, pixel_coords, vec4(1,1,1,1));
