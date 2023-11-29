@@ -57,8 +57,8 @@ void errorHandle(){
 png_struct* png_ptr;
 png_info* info_ptr;
 int bit_depth, color_type;
-int pngTest(){
-	FILE *fp  = fopen("big.png","rb");
+int pnginit(char* file){
+	FILE *fp  = fopen(file,"rb");
 	if(!fp){
 		return 1;
 	}
@@ -162,9 +162,15 @@ void readpng_cleanup() {
     }
 }
 
-int main()
+int main(int argc,char **argv)
 {
-	int v = pngTest();
+	char* filename;
+	if(argc>=2){
+		filename= argv[1];
+	}else{
+		filename=new char[]{"wowg.png"};
+	}
+	int v = pnginit(filename);
 	std::cout << v <<std::endl;
 	int* ch = new int[1];
 	unsigned long* rb = new unsigned long[1];
