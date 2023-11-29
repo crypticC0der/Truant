@@ -58,7 +58,7 @@ png_struct* png_ptr;
 png_info* info_ptr;
 int bit_depth, color_type;
 int pngTest(){
-	FILE *fp  = fopen("rbgrl.png","rb");
+	FILE *fp  = fopen("big.png","rb");
 	if(!fp){
 		return 1;
 	}
@@ -95,7 +95,7 @@ int pngTest(){
 	unsigned int width,height;
 	png_get_IHDR(png_ptr, info_ptr,&width,&height,&bit_depth,&color_type,
 				 NULL,NULL,NULL);
-	if(width!=1080 || height!=1920){
+	if(width!=SCREEN_WIDTH|| height!=SCREEN_HEIGHT){
 		return 6;
 	}
 	return 0;
@@ -125,18 +125,70 @@ unsigned char* read_image(int *Channels,unsigned long *RowBytes){
 	if(color_type==PNG_COLOR_TYPE_GRAY || color_type==PNG_COLOR_TYPE_GA){
 		png_set_gray_to_rgb(png_ptr);
 	}
+
+	png_read_update_info(png_ptr,info_ptr);
+    *RowBytes = rowbytes = png_get_rowbytes(png_ptr, info_ptr);
+    *Channels = (int)png_get_channels(png_ptr, info_ptr);
+
+	unsigned char* image_data=NULL;
+    if ((image_data = (unsigned char*)malloc(rowbytes*SCREEN_HEIGHT)) == NULL) {
+        png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
+        return NULL;
+    }
+
+    if ((row_ptrs = (png_byte**)malloc(SCREEN_HEIGHT*sizeof(png_bytep))) == NULL) {
+        png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
+        free(image_data);
+        image_data = NULL;
+        return NULL;
+    }
+    std::cerr<< "readpng_get_image:  channels = " << *Channels <<" , rowbytes = "<< rowbytes <<", height = " << SCREEN_HEIGHT<< std::endl;
+	for (i=0;i<SCREEN_HEIGHT;++i){
+		row_ptrs[i] = image_data+ i*rowbytes;
+	}
+	png_read_image(png_ptr, row_ptrs);
+	free(row_ptrs);
+	row_ptrs=NULL;
+	png_read_end(png_ptr,NULL);
+	return image_data;
+}
+
+
+void readpng_cleanup() {
+    if (png_ptr && info_ptr) {
+        png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
+        png_ptr = NULL;
+        info_ptr = NULL;
+    }
 }
 
 int main()
 {
 	int v = pngTest();
 	std::cout << v <<std::endl;
-	return 0;
+	int* ch = new int[1];
+	unsigned long* rb = new unsigned long[1];
+
+	unsigned char* img_data =read_image(ch, rb);
+	readpng_cleanup();
+
+	// std::cout << *ch << " " << *rb <<std::endl;
+	// char* labels = new char[4]{'r','g','b','a'};
+	// for(int i=0;i<1920;i++){
+	// 	for(int j=0;j<1080;j++){
+	// 		for(int k=0;k<*ch;k++){
+	// 			std::cout << labels[k] << ": " << (int)*(data+k+4*(j+i*1080))<< "\t";
+	// 		}
+	// 		std::cout<<std::endl;
+	// 	}
+	// }
+
 	glfwInit();
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, OPENGL_MAJOR_VERSION);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, OPENGL_MINOR_VERSION);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 	glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
+
 
 	GLFWwindow* window =
 		glfwCreateWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "test", NULL, NULL);
@@ -144,9 +196,8 @@ int main()
 	glfwSwapInterval(vSync);
 
     // start GLEW extension handler
-    glewExperimental = GL_TRUE;
     glewInit();
-	glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT+25);
+	glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 	// glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
 
@@ -171,28 +222,38 @@ int main()
 	glVertexArrayElementBuffer(VAO, EBO);
 
 
-	//screen tex definition
-	uint screenTex;
-	glCreateTextures(GL_TEXTURE_2D, 1, &screenTex);
+
+	uint* tex=new uint[2];
+	uint inputTex,screenTex;
+	glCreateTextures(GL_TEXTURE_2D, 2, tex);
+	inputTex=tex[0];
+	screenTex=tex[1];
+	free(tex);
+
+	glBindTexture(GL_TEXTURE_2D,screenTex);
 	glTextureStorage2D(screenTex, 1, GL_RGBA32F, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-	glTextureParameteri(screenTex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTextureParameteri(screenTex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTextureParameteri(screenTex, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTextureParameteri(screenTex, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	// glTextureParameteri(screenTex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    // glTextureParameteri(screenTex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    // glTextureParameteri(screenTex, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    // glTextureParameteri(screenTex, GL_TEXTURE_WRAP_T, GL_REPEAT);
 
 	//input tex definition
-	uint inputTex;
-	glCreateTextures(GL_TEXTURE_2D, 1, &inputTex);
-	float *tex_color_data = new GLfloat[4*SCREEN_WIDTH*SCREEN_HEIGHT];
-	int s;
+	float *tex_color_data = new float[4*SCREEN_WIDTH*SCREEN_HEIGHT];
 
 	//TODO: read from image
+	int k;
+	#define imgidx k + (*ch)*(j+(SCREEN_HEIGHT-(i+1))*SCREEN_WIDTH)
+	#define texidx k + 4*(j+i*SCREEN_WIDTH)
+	std::cout << 3+4*(SCREEN_WIDTH-1 + (SCREEN_HEIGHT-1)*SCREEN_WIDTH) <<std::endl;
 	for(int i=0;i<SCREEN_HEIGHT;i++){
 	for(int j=0;j<SCREEN_WIDTH;j++){
-		s= (rand()%2);
-		for(int k=0;k<4;k++){
-			tex_color_data[k+ 4*(j + i*SCREEN_WIDTH)]=0;
+		for(k=0;k<*ch;k++){
+			tex_color_data[texidx]=(float)*(img_data+imgidx)>0;
+		}
+		for(;k<4;k++){
+			tex_color_data[texidx]=0;
+
 		}
 	}
 	}
@@ -201,7 +262,13 @@ int main()
 	glTextureStorage2D(inputTex, 1, GL_RGBA32F, SCREEN_WIDTH, SCREEN_HEIGHT);
 	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
 					GL_RGBA, GL_FLOAT, tex_color_data);
+
 	free(tex_color_data);
+
+	glTextureParameteri(screenTex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTextureParameteri(screenTex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTextureParameteri(screenTex, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTextureParameteri(screenTex, GL_TEXTURE_WRAP_T, GL_REPEAT);
 
 	glTextureParameteri(inputTex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTextureParameteri(inputTex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -214,7 +281,6 @@ int main()
 	HotShader computeShader = HotShader("compute.glsl");
 	errorHandle();
 
-	screenShader.set1i("screen", 0);
 
 	int i=0;
 	float t;
@@ -243,7 +309,7 @@ int main()
 		computeShader.set2f("mouse",mpos);
 		computeShader.set2f("resolution",res);
 
-		if (i%2==0){
+		if ((i%2)==0){
 			glBindImageTexture(0, inputTex, 0,
 							   GL_FALSE, 0, GL_READ_ONLY, GL_RGBA32F);
 			glBindImageTexture(1, screenTex, 0,
@@ -262,14 +328,15 @@ int main()
 		}
 
 		glDispatchCompute(
-			std::ceil(SCREEN_WIDTH / 32),
-			std::ceil(SCREEN_HEIGHT / 32),
+			std::ceil(SCREEN_WIDTH / 30),
+			std::ceil(SCREEN_HEIGHT / 30),
 			1);
 		glMemoryBarrier(GL_ALL_BARRIER_BITS);
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		screenShader.use();
+		screenShader.set1i("screen", 0);
 		glBindVertexArray(VAO);
 		glDrawElements(GL_TRIANGLES, sizeof(indices) / sizeof(indices[0]),
 					   GL_UNSIGNED_INT, 0);
@@ -282,3 +349,5 @@ int main()
 	glfwDestroyWindow(window);
 	glfwTerminate();
 }
+
+

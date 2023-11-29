@@ -1,10 +1,12 @@
 #version 460 core
-layout(local_size_x = 32, local_size_y = 32, local_size_z = 1) in;
+layout(local_size_x = 30, local_size_y = 30, local_size_z = 1) in;
 layout(rgba32f, binding = 1) uniform image2D new;
 layout(rgba32f, binding = 0) uniform image2D previous;
 uniform float time;
 uniform vec2 mouse;
 uniform vec2 resolution;
+const int SCREEN_WIDTH = 1920;
+const int SCREEN_HEIGHT = 1080;
 
 const float p=0.000;
 const float f=0.000000000;
@@ -27,7 +29,10 @@ void main()
     for(int i=-1;i<2;i++){
 		for(int j=-1;j<2;j++){
 			if(i!=0 || j !=0){
-                v=imageLoad(previous,ivec2((pixel_coords.x+j)%1920,(pixel_coords.y+i)%1080)).x;
+				ivec2 get = ivec2((mod(pixel_coords.x+i,1920)),
+								  (mod(pixel_coords.y+j,1080)));
+				get = ivec2(mod(get,ivec2(imageSize(previous))));
+                v=imageLoad(previous,get).r;
                 if (v==1) s+=1;
                 // if (v==2) s+=1;
 			}
@@ -52,7 +57,6 @@ void main()
 	} else {
 		imageStore(new, pixel_coords, pixel.rrrr);
 	}
-
 
     // if(s==1){
 	// 	imageStore(new, pixel_coords, vec4(1,1,1,1));
