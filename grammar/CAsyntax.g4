@@ -1,9 +1,9 @@
 grammar CAsyntax;
-prog: definition ';' rule ';';
+prog: definition ';' law ';';
 definition: 'let' stateflag ':' NAME ',' COLOR
     | definition ';' definition;
 stateflag: BOOLFLAG;
-rule: rule ';' rule
+law: law ';' law
     | stateflag '->' transition;
 transition: state 'if' cond
     | state 'if' cond 'else' transition
@@ -27,6 +27,6 @@ COMPARISON: '>' | '<' | '=' | 'mod';
 BOOLFLAG: 's'INTEGER;
 COLOR: '#' [0-9a-f] [0-9a-f] [0-9a-f] [0-9a-f] [0-9a-f] [0-9a-f];
 NAME: [a-zA-Z]+ ;
-INTEGER: [0-9]+;
+INTEGER: '0' | [1-9] [0-9]*;
 REAL: INTEGER '.' [0-9]+;
 WS: [ \t\r\n] -> skip;
