@@ -35,14 +35,20 @@ public:
   virtual void enterVal(CAsyntaxParser::ValContext *ctx) = 0;
   virtual void exitVal(CAsyntaxParser::ValContext *ctx) = 0;
 
-  virtual void enterNumber(CAsyntaxParser::NumberContext *ctx) = 0;
-  virtual void exitNumber(CAsyntaxParser::NumberContext *ctx) = 0;
-
   virtual void enterNeighborhood(CAsyntaxParser::NeighborhoodContext *ctx) = 0;
   virtual void exitNeighborhood(CAsyntaxParser::NeighborhoodContext *ctx) = 0;
 
   virtual void enterState(CAsyntaxParser::StateContext *ctx) = 0;
   virtual void exitState(CAsyntaxParser::StateContext *ctx) = 0;
+
+  virtual void enterColor(CAsyntaxParser::ColorContext *ctx) = 0;
+  virtual void exitColor(CAsyntaxParser::ColorContext *ctx) = 0;
+
+  virtual void enterRgb(CAsyntaxParser::RgbContext *ctx) = 0;
+  virtual void exitRgb(CAsyntaxParser::RgbContext *ctx) = 0;
+
+  virtual void enterNumber(CAsyntaxParser::NumberContext *ctx) = 0;
+  virtual void exitNumber(CAsyntaxParser::NumberContext *ctx) = 0;
 
 
 };

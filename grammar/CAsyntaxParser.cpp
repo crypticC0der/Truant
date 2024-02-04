@@ -53,49 +53,54 @@ void casyntaxParserInitialize() {
   auto staticData = std::make_unique<CAsyntaxParserStaticData>(
     std::vector<std::string>{
       "prog", "definition", "stateflag", "law", "transition", "cond", "val", 
-      "number", "neighborhood", "state"
+      "neighborhood", "state", "color", "rgb", "number"
     },
     std::vector<std::string>{
       "", "';'", "'let'", "':'", "','", "'->'", "'if'", "'else'", "'('", 
-      "')'", "'not'", "'rand'", "'.'", "'nm'", "'nv'"
+      "')'", "'not'", "'rand'", "'.'", "'nm'", "'nv'", "'rgb('"
     },
     std::vector<std::string>{
-      "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "OP", 
-      "COMPARISON", "BOOLFLAG", "COLOR", "NAME", "INTEGER", "REAL", "WS"
+      "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "OP", 
+      "COMPARISON", "BOOLFLAG", "HEX", "NAME", "INTEGER", "REAL", "WS"
     }
   );
   static const int32_t serializedATNSegment[] = {
-  	4,1,22,109,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,6,2,
-  	7,7,7,2,8,7,8,2,9,7,9,1,0,1,0,1,0,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-  	1,1,1,1,1,1,1,1,5,1,37,8,1,10,1,12,1,40,9,1,1,2,1,2,1,3,1,3,1,3,1,3,1,
-  	3,1,3,1,3,1,3,5,3,52,8,3,10,3,12,3,55,9,3,1,4,1,4,1,4,1,4,1,4,1,4,1,4,
-  	1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,3,4,72,8,4,1,5,1,5,1,5,1,5,1,5,1,5,1,
-  	5,1,5,1,5,1,5,1,5,3,5,85,8,5,1,5,1,5,1,5,5,5,90,8,5,10,5,12,5,93,9,5,
-  	1,6,1,6,1,6,1,6,1,6,1,6,3,6,101,8,6,1,7,1,7,1,8,1,8,1,9,1,9,1,9,0,3,2,
-  	6,10,10,0,2,4,6,8,10,12,14,16,18,0,2,1,0,20,21,1,0,13,14,108,0,20,1,0,
-  	0,0,2,25,1,0,0,0,4,41,1,0,0,0,6,43,1,0,0,0,8,71,1,0,0,0,10,84,1,0,0,0,
-  	12,100,1,0,0,0,14,102,1,0,0,0,16,104,1,0,0,0,18,106,1,0,0,0,20,21,3,2,
-  	1,0,21,22,5,1,0,0,22,23,3,6,3,0,23,24,5,1,0,0,24,1,1,0,0,0,25,26,6,1,
-  	-1,0,26,27,5,2,0,0,27,28,3,4,2,0,28,29,5,3,0,0,29,30,5,19,0,0,30,31,5,
-  	4,0,0,31,32,5,18,0,0,32,38,1,0,0,0,33,34,10,1,0,0,34,35,5,1,0,0,35,37,
-  	3,2,1,2,36,33,1,0,0,0,37,40,1,0,0,0,38,36,1,0,0,0,38,39,1,0,0,0,39,3,
-  	1,0,0,0,40,38,1,0,0,0,41,42,5,17,0,0,42,5,1,0,0,0,43,44,6,3,-1,0,44,45,
-  	3,4,2,0,45,46,5,5,0,0,46,47,3,8,4,0,47,53,1,0,0,0,48,49,10,2,0,0,49,50,
-  	5,1,0,0,50,52,3,6,3,3,51,48,1,0,0,0,52,55,1,0,0,0,53,51,1,0,0,0,53,54,
-  	1,0,0,0,54,7,1,0,0,0,55,53,1,0,0,0,56,57,3,18,9,0,57,58,5,6,0,0,58,59,
-  	3,10,5,0,59,72,1,0,0,0,60,61,3,18,9,0,61,62,5,6,0,0,62,63,3,10,5,0,63,
-  	64,5,7,0,0,64,65,3,8,4,0,65,72,1,0,0,0,66,67,5,8,0,0,67,68,3,8,4,0,68,
-  	69,5,9,0,0,69,72,1,0,0,0,70,72,3,18,9,0,71,56,1,0,0,0,71,60,1,0,0,0,71,
-  	66,1,0,0,0,71,70,1,0,0,0,72,9,1,0,0,0,73,74,6,5,-1,0,74,75,3,12,6,0,75,
-  	76,5,16,0,0,76,77,3,12,6,0,77,85,1,0,0,0,78,79,5,10,0,0,79,85,3,10,5,
-  	2,80,81,5,8,0,0,81,82,3,10,5,0,82,83,5,9,0,0,83,85,1,0,0,0,84,73,1,0,
-  	0,0,84,78,1,0,0,0,84,80,1,0,0,0,85,91,1,0,0,0,86,87,10,3,0,0,87,88,5,
-  	15,0,0,88,90,3,10,5,4,89,86,1,0,0,0,90,93,1,0,0,0,91,89,1,0,0,0,91,92,
-  	1,0,0,0,92,11,1,0,0,0,93,91,1,0,0,0,94,101,5,11,0,0,95,101,3,14,7,0,96,
-  	97,3,16,8,0,97,98,5,12,0,0,98,99,3,18,9,0,99,101,1,0,0,0,100,94,1,0,0,
-  	0,100,95,1,0,0,0,100,96,1,0,0,0,101,13,1,0,0,0,102,103,7,0,0,0,103,15,
-  	1,0,0,0,104,105,7,1,0,0,105,17,1,0,0,0,106,107,3,4,2,0,107,19,1,0,0,0,
-  	6,38,53,71,84,91,100
+  	4,1,23,125,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,6,2,
+  	7,7,7,2,8,7,8,2,9,7,9,2,10,7,10,2,11,7,11,1,0,1,0,1,0,1,0,1,0,1,1,1,1,
+  	1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,5,1,41,8,1,10,1,12,1,44,9,1,1,2,1,
+  	2,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,5,3,56,8,3,10,3,12,3,59,9,3,1,4,1,4,
+  	1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,3,4,76,8,4,1,5,1,
+  	5,1,5,1,5,1,5,1,5,1,5,1,5,1,5,1,5,1,5,3,5,89,8,5,1,5,1,5,1,5,5,5,94,8,
+  	5,10,5,12,5,97,9,5,1,6,1,6,1,6,1,6,1,6,1,6,3,6,105,8,6,1,7,1,7,1,8,1,
+  	8,1,9,1,9,3,9,113,8,9,1,10,1,10,1,10,1,10,1,10,1,10,1,10,1,10,1,11,1,
+  	11,1,11,0,3,2,6,10,12,0,2,4,6,8,10,12,14,16,18,20,22,0,2,1,0,13,14,1,
+  	0,21,22,123,0,24,1,0,0,0,2,29,1,0,0,0,4,45,1,0,0,0,6,47,1,0,0,0,8,75,
+  	1,0,0,0,10,88,1,0,0,0,12,104,1,0,0,0,14,106,1,0,0,0,16,108,1,0,0,0,18,
+  	112,1,0,0,0,20,114,1,0,0,0,22,122,1,0,0,0,24,25,3,2,1,0,25,26,5,1,0,0,
+  	26,27,3,6,3,0,27,28,5,1,0,0,28,1,1,0,0,0,29,30,6,1,-1,0,30,31,5,2,0,0,
+  	31,32,3,4,2,0,32,33,5,3,0,0,33,34,5,20,0,0,34,35,5,4,0,0,35,36,3,18,9,
+  	0,36,42,1,0,0,0,37,38,10,1,0,0,38,39,5,1,0,0,39,41,3,2,1,2,40,37,1,0,
+  	0,0,41,44,1,0,0,0,42,40,1,0,0,0,42,43,1,0,0,0,43,3,1,0,0,0,44,42,1,0,
+  	0,0,45,46,5,18,0,0,46,5,1,0,0,0,47,48,6,3,-1,0,48,49,3,4,2,0,49,50,5,
+  	5,0,0,50,51,3,8,4,0,51,57,1,0,0,0,52,53,10,2,0,0,53,54,5,1,0,0,54,56,
+  	3,6,3,3,55,52,1,0,0,0,56,59,1,0,0,0,57,55,1,0,0,0,57,58,1,0,0,0,58,7,
+  	1,0,0,0,59,57,1,0,0,0,60,61,3,16,8,0,61,62,5,6,0,0,62,63,3,10,5,0,63,
+  	76,1,0,0,0,64,65,3,16,8,0,65,66,5,6,0,0,66,67,3,10,5,0,67,68,5,7,0,0,
+  	68,69,3,8,4,0,69,76,1,0,0,0,70,71,5,8,0,0,71,72,3,8,4,0,72,73,5,9,0,0,
+  	73,76,1,0,0,0,74,76,3,16,8,0,75,60,1,0,0,0,75,64,1,0,0,0,75,70,1,0,0,
+  	0,75,74,1,0,0,0,76,9,1,0,0,0,77,78,6,5,-1,0,78,79,3,12,6,0,79,80,5,17,
+  	0,0,80,81,3,12,6,0,81,89,1,0,0,0,82,83,5,10,0,0,83,89,3,10,5,2,84,85,
+  	5,8,0,0,85,86,3,10,5,0,86,87,5,9,0,0,87,89,1,0,0,0,88,77,1,0,0,0,88,82,
+  	1,0,0,0,88,84,1,0,0,0,89,95,1,0,0,0,90,91,10,3,0,0,91,92,5,16,0,0,92,
+  	94,3,10,5,4,93,90,1,0,0,0,94,97,1,0,0,0,95,93,1,0,0,0,95,96,1,0,0,0,96,
+  	11,1,0,0,0,97,95,1,0,0,0,98,105,5,11,0,0,99,105,3,22,11,0,100,101,3,14,
+  	7,0,101,102,5,12,0,0,102,103,3,16,8,0,103,105,1,0,0,0,104,98,1,0,0,0,
+  	104,99,1,0,0,0,104,100,1,0,0,0,105,13,1,0,0,0,106,107,7,0,0,0,107,15,
+  	1,0,0,0,108,109,3,4,2,0,109,17,1,0,0,0,110,113,5,19,0,0,111,113,3,20,
+  	10,0,112,110,1,0,0,0,112,111,1,0,0,0,113,19,1,0,0,0,114,115,5,15,0,0,
+  	115,116,3,22,11,0,116,117,5,4,0,0,117,118,3,22,11,0,118,119,5,4,0,0,119,
+  	120,3,22,11,0,120,121,5,9,0,0,121,21,1,0,0,0,122,123,7,1,0,0,123,23,1,
+  	0,0,0,7,42,57,75,88,95,104,112
   };
   staticData->serializedATN = antlr4::atn::SerializedATNView(serializedATNSegment, sizeof(serializedATNSegment) / sizeof(serializedATNSegment[0]));
 
@@ -188,13 +193,13 @@ CAsyntaxParser::ProgContext* CAsyntaxParser::prog() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(20);
+    setState(24);
     definition(0);
-    setState(21);
+    setState(25);
     match(CAsyntaxParser::T__0);
-    setState(22);
+    setState(26);
     law(0);
-    setState(23);
+    setState(27);
     match(CAsyntaxParser::T__0);
    
   }
@@ -221,8 +226,8 @@ tree::TerminalNode* CAsyntaxParser::DefinitionContext::NAME() {
   return getToken(CAsyntaxParser::NAME, 0);
 }
 
-tree::TerminalNode* CAsyntaxParser::DefinitionContext::COLOR() {
-  return getToken(CAsyntaxParser::COLOR, 0);
+CAsyntaxParser::ColorContext* CAsyntaxParser::DefinitionContext::color() {
+  return getRuleContext<CAsyntaxParser::ColorContext>(0);
 }
 
 std::vector<CAsyntaxParser::DefinitionContext *> CAsyntaxParser::DefinitionContext::definition() {
@@ -276,20 +281,20 @@ CAsyntaxParser::DefinitionContext* CAsyntaxParser::definition(int precedence) {
   try {
     size_t alt;
     enterOuterAlt(_localctx, 1);
-    setState(26);
-    match(CAsyntaxParser::T__1);
-    setState(27);
-    stateflag();
-    setState(28);
-    match(CAsyntaxParser::T__2);
-    setState(29);
-    match(CAsyntaxParser::NAME);
     setState(30);
-    match(CAsyntaxParser::T__3);
+    match(CAsyntaxParser::T__1);
     setState(31);
-    match(CAsyntaxParser::COLOR);
+    stateflag();
+    setState(32);
+    match(CAsyntaxParser::T__2);
+    setState(33);
+    match(CAsyntaxParser::NAME);
+    setState(34);
+    match(CAsyntaxParser::T__3);
+    setState(35);
+    color();
     _ctx->stop = _input->LT(-1);
-    setState(38);
+    setState(42);
     _errHandler->sync(this);
     alt = getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 0, _ctx);
     while (alt != 2 && alt != atn::ATN::INVALID_ALT_NUMBER) {
@@ -299,15 +304,15 @@ CAsyntaxParser::DefinitionContext* CAsyntaxParser::definition(int precedence) {
         previousContext = _localctx;
         _localctx = _tracker.createInstance<DefinitionContext>(parentContext, parentState);
         pushNewRecursionContext(_localctx, startState, RuleDefinition);
-        setState(33);
+        setState(37);
 
         if (!(precpred(_ctx, 1))) throw FailedPredicateException(this, "precpred(_ctx, 1)");
-        setState(34);
+        setState(38);
         match(CAsyntaxParser::T__0);
-        setState(35);
+        setState(39);
         definition(2); 
       }
-      setState(40);
+      setState(44);
       _errHandler->sync(this);
       alt = getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 0, _ctx);
     }
@@ -360,7 +365,7 @@ CAsyntaxParser::StateflagContext* CAsyntaxParser::stateflag() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(41);
+    setState(45);
     match(CAsyntaxParser::BOOLFLAG);
    
   }
@@ -438,14 +443,14 @@ CAsyntaxParser::LawContext* CAsyntaxParser::law(int precedence) {
   try {
     size_t alt;
     enterOuterAlt(_localctx, 1);
-    setState(44);
+    setState(48);
     stateflag();
-    setState(45);
+    setState(49);
     match(CAsyntaxParser::T__4);
-    setState(46);
+    setState(50);
     transition();
     _ctx->stop = _input->LT(-1);
-    setState(53);
+    setState(57);
     _errHandler->sync(this);
     alt = getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 1, _ctx);
     while (alt != 2 && alt != atn::ATN::INVALID_ALT_NUMBER) {
@@ -455,15 +460,15 @@ CAsyntaxParser::LawContext* CAsyntaxParser::law(int precedence) {
         previousContext = _localctx;
         _localctx = _tracker.createInstance<LawContext>(parentContext, parentState);
         pushNewRecursionContext(_localctx, startState, RuleLaw);
-        setState(48);
+        setState(52);
 
         if (!(precpred(_ctx, 2))) throw FailedPredicateException(this, "precpred(_ctx, 2)");
-        setState(49);
+        setState(53);
         match(CAsyntaxParser::T__0);
-        setState(50);
+        setState(54);
         law(3); 
       }
-      setState(55);
+      setState(59);
       _errHandler->sync(this);
       alt = getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 1, _ctx);
     }
@@ -523,49 +528,49 @@ CAsyntaxParser::TransitionContext* CAsyntaxParser::transition() {
     exitRule();
   });
   try {
-    setState(71);
+    setState(75);
     _errHandler->sync(this);
     switch (getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 2, _ctx)) {
     case 1: {
       enterOuterAlt(_localctx, 1);
-      setState(56);
-      state();
-      setState(57);
-      match(CAsyntaxParser::T__5);
-      setState(58);
-      cond(0);
-      break;
-    }
-
-    case 2: {
-      enterOuterAlt(_localctx, 2);
       setState(60);
       state();
       setState(61);
       match(CAsyntaxParser::T__5);
       setState(62);
       cond(0);
-      setState(63);
-      match(CAsyntaxParser::T__6);
+      break;
+    }
+
+    case 2: {
+      enterOuterAlt(_localctx, 2);
       setState(64);
+      state();
+      setState(65);
+      match(CAsyntaxParser::T__5);
+      setState(66);
+      cond(0);
+      setState(67);
+      match(CAsyntaxParser::T__6);
+      setState(68);
       transition();
       break;
     }
 
     case 3: {
       enterOuterAlt(_localctx, 3);
-      setState(66);
+      setState(70);
       match(CAsyntaxParser::T__7);
-      setState(67);
+      setState(71);
       transition();
-      setState(68);
+      setState(72);
       match(CAsyntaxParser::T__8);
       break;
     }
 
     case 4: {
       enterOuterAlt(_localctx, 4);
-      setState(70);
+      setState(74);
       state();
       break;
     }
@@ -657,7 +662,7 @@ CAsyntaxParser::CondContext* CAsyntaxParser::cond(int precedence) {
   try {
     size_t alt;
     enterOuterAlt(_localctx, 1);
-    setState(84);
+    setState(88);
     _errHandler->sync(this);
     switch (_input->LA(1)) {
       case CAsyntaxParser::T__10:
@@ -665,29 +670,29 @@ CAsyntaxParser::CondContext* CAsyntaxParser::cond(int precedence) {
       case CAsyntaxParser::T__13:
       case CAsyntaxParser::INTEGER:
       case CAsyntaxParser::REAL: {
-        setState(74);
+        setState(78);
         val();
-        setState(75);
+        setState(79);
         match(CAsyntaxParser::COMPARISON);
-        setState(76);
+        setState(80);
         val();
         break;
       }
 
       case CAsyntaxParser::T__9: {
-        setState(78);
+        setState(82);
         match(CAsyntaxParser::T__9);
-        setState(79);
+        setState(83);
         cond(2);
         break;
       }
 
       case CAsyntaxParser::T__7: {
-        setState(80);
+        setState(84);
         match(CAsyntaxParser::T__7);
-        setState(81);
+        setState(85);
         cond(0);
-        setState(82);
+        setState(86);
         match(CAsyntaxParser::T__8);
         break;
       }
@@ -696,7 +701,7 @@ CAsyntaxParser::CondContext* CAsyntaxParser::cond(int precedence) {
       throw NoViableAltException(this);
     }
     _ctx->stop = _input->LT(-1);
-    setState(91);
+    setState(95);
     _errHandler->sync(this);
     alt = getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 4, _ctx);
     while (alt != 2 && alt != atn::ATN::INVALID_ALT_NUMBER) {
@@ -706,15 +711,15 @@ CAsyntaxParser::CondContext* CAsyntaxParser::cond(int precedence) {
         previousContext = _localctx;
         _localctx = _tracker.createInstance<CondContext>(parentContext, parentState);
         pushNewRecursionContext(_localctx, startState, RuleCond);
-        setState(86);
+        setState(90);
 
         if (!(precpred(_ctx, 3))) throw FailedPredicateException(this, "precpred(_ctx, 3)");
-        setState(87);
+        setState(91);
         match(CAsyntaxParser::OP);
-        setState(88);
+        setState(92);
         cond(4); 
       }
-      setState(93);
+      setState(97);
       _errHandler->sync(this);
       alt = getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 4, _ctx);
     }
@@ -774,12 +779,12 @@ CAsyntaxParser::ValContext* CAsyntaxParser::val() {
     exitRule();
   });
   try {
-    setState(100);
+    setState(104);
     _errHandler->sync(this);
     switch (_input->LA(1)) {
       case CAsyntaxParser::T__10: {
         enterOuterAlt(_localctx, 1);
-        setState(94);
+        setState(98);
         match(CAsyntaxParser::T__10);
         break;
       }
@@ -787,7 +792,7 @@ CAsyntaxParser::ValContext* CAsyntaxParser::val() {
       case CAsyntaxParser::INTEGER:
       case CAsyntaxParser::REAL: {
         enterOuterAlt(_localctx, 2);
-        setState(95);
+        setState(99);
         number();
         break;
       }
@@ -795,84 +800,17 @@ CAsyntaxParser::ValContext* CAsyntaxParser::val() {
       case CAsyntaxParser::T__12:
       case CAsyntaxParser::T__13: {
         enterOuterAlt(_localctx, 3);
-        setState(96);
+        setState(100);
         neighborhood();
-        setState(97);
+        setState(101);
         match(CAsyntaxParser::T__11);
-        setState(98);
+        setState(102);
         state();
         break;
       }
 
     default:
       throw NoViableAltException(this);
-    }
-   
-  }
-  catch (RecognitionException &e) {
-    _errHandler->reportError(this, e);
-    _localctx->exception = std::current_exception();
-    _errHandler->recover(this, _localctx->exception);
-  }
-
-  return _localctx;
-}
-
-//----------------- NumberContext ------------------------------------------------------------------
-
-CAsyntaxParser::NumberContext::NumberContext(ParserRuleContext *parent, size_t invokingState)
-  : ParserRuleContext(parent, invokingState) {
-}
-
-tree::TerminalNode* CAsyntaxParser::NumberContext::INTEGER() {
-  return getToken(CAsyntaxParser::INTEGER, 0);
-}
-
-tree::TerminalNode* CAsyntaxParser::NumberContext::REAL() {
-  return getToken(CAsyntaxParser::REAL, 0);
-}
-
-
-size_t CAsyntaxParser::NumberContext::getRuleIndex() const {
-  return CAsyntaxParser::RuleNumber;
-}
-
-void CAsyntaxParser::NumberContext::enterRule(tree::ParseTreeListener *listener) {
-  auto parserListener = dynamic_cast<CAsyntaxListener *>(listener);
-  if (parserListener != nullptr)
-    parserListener->enterNumber(this);
-}
-
-void CAsyntaxParser::NumberContext::exitRule(tree::ParseTreeListener *listener) {
-  auto parserListener = dynamic_cast<CAsyntaxListener *>(listener);
-  if (parserListener != nullptr)
-    parserListener->exitNumber(this);
-}
-
-CAsyntaxParser::NumberContext* CAsyntaxParser::number() {
-  NumberContext *_localctx = _tracker.createInstance<NumberContext>(_ctx, getState());
-  enterRule(_localctx, 14, CAsyntaxParser::RuleNumber);
-  size_t _la = 0;
-
-#if __cplusplus > 201703L
-  auto onExit = finally([=, this] {
-#else
-  auto onExit = finally([=] {
-#endif
-    exitRule();
-  });
-  try {
-    enterOuterAlt(_localctx, 1);
-    setState(102);
-    _la = _input->LA(1);
-    if (!(_la == CAsyntaxParser::INTEGER
-
-    || _la == CAsyntaxParser::REAL)) {
-    _errHandler->recoverInline(this);
-    }
-    else {
-      _errHandler->reportMatch(this);
-      consume();
     }
    
   }
@@ -910,7 +848,7 @@ void CAsyntaxParser::NeighborhoodContext::exitRule(tree::ParseTreeListener *list
 
 CAsyntaxParser::NeighborhoodContext* CAsyntaxParser::neighborhood() {
   NeighborhoodContext *_localctx = _tracker.createInstance<NeighborhoodContext>(_ctx, getState());
-  enterRule(_localctx, 16, CAsyntaxParser::RuleNeighborhood);
+  enterRule(_localctx, 14, CAsyntaxParser::RuleNeighborhood);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -922,7 +860,7 @@ CAsyntaxParser::NeighborhoodContext* CAsyntaxParser::neighborhood() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(104);
+    setState(106);
     _la = _input->LA(1);
     if (!(_la == CAsyntaxParser::T__12
 
@@ -973,7 +911,7 @@ void CAsyntaxParser::StateContext::exitRule(tree::ParseTreeListener *listener) {
 
 CAsyntaxParser::StateContext* CAsyntaxParser::state() {
   StateContext *_localctx = _tracker.createInstance<StateContext>(_ctx, getState());
-  enterRule(_localctx, 18, CAsyntaxParser::RuleState);
+  enterRule(_localctx, 16, CAsyntaxParser::RuleState);
 
 #if __cplusplus > 201703L
   auto onExit = finally([=, this] {
@@ -984,8 +922,218 @@ CAsyntaxParser::StateContext* CAsyntaxParser::state() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(106);
+    setState(108);
     stateflag();
+   
+  }
+  catch (RecognitionException &e) {
+    _errHandler->reportError(this, e);
+    _localctx->exception = std::current_exception();
+    _errHandler->recover(this, _localctx->exception);
+  }
+
+  return _localctx;
+}
+
+//----------------- ColorContext ------------------------------------------------------------------
+
+CAsyntaxParser::ColorContext::ColorContext(ParserRuleContext *parent, size_t invokingState)
+  : ParserRuleContext(parent, invokingState) {
+}
+
+tree::TerminalNode* CAsyntaxParser::ColorContext::HEX() {
+  return getToken(CAsyntaxParser::HEX, 0);
+}
+
+CAsyntaxParser::RgbContext* CAsyntaxParser::ColorContext::rgb() {
+  return getRuleContext<CAsyntaxParser::RgbContext>(0);
+}
+
+
+size_t CAsyntaxParser::ColorContext::getRuleIndex() const {
+  return CAsyntaxParser::RuleColor;
+}
+
+void CAsyntaxParser::ColorContext::enterRule(tree::ParseTreeListener *listener) {
+  auto parserListener = dynamic_cast<CAsyntaxListener *>(listener);
+  if (parserListener != nullptr)
+    parserListener->enterColor(this);
+}
+
+void CAsyntaxParser::ColorContext::exitRule(tree::ParseTreeListener *listener) {
+  auto parserListener = dynamic_cast<CAsyntaxListener *>(listener);
+  if (parserListener != nullptr)
+    parserListener->exitColor(this);
+}
+
+CAsyntaxParser::ColorContext* CAsyntaxParser::color() {
+  ColorContext *_localctx = _tracker.createInstance<ColorContext>(_ctx, getState());
+  enterRule(_localctx, 18, CAsyntaxParser::RuleColor);
+
+#if __cplusplus > 201703L
+  auto onExit = finally([=, this] {
+#else
+  auto onExit = finally([=] {
+#endif
+    exitRule();
+  });
+  try {
+    setState(112);
+    _errHandler->sync(this);
+    switch (_input->LA(1)) {
+      case CAsyntaxParser::HEX: {
+        enterOuterAlt(_localctx, 1);
+        setState(110);
+        match(CAsyntaxParser::HEX);
+        break;
+      }
+
+      case CAsyntaxParser::T__14: {
+        enterOuterAlt(_localctx, 2);
+        setState(111);
+        rgb();
+        break;
+      }
+
+    default:
+      throw NoViableAltException(this);
+    }
+   
+  }
+  catch (RecognitionException &e) {
+    _errHandler->reportError(this, e);
+    _localctx->exception = std::current_exception();
+    _errHandler->recover(this, _localctx->exception);
+  }
+
+  return _localctx;
+}
+
+//----------------- RgbContext ------------------------------------------------------------------
+
+CAsyntaxParser::RgbContext::RgbContext(ParserRuleContext *parent, size_t invokingState)
+  : ParserRuleContext(parent, invokingState) {
+}
+
+std::vector<CAsyntaxParser::NumberContext *> CAsyntaxParser::RgbContext::number() {
+  return getRuleContexts<CAsyntaxParser::NumberContext>();
+}
+
+CAsyntaxParser::NumberContext* CAsyntaxParser::RgbContext::number(size_t i) {
+  return getRuleContext<CAsyntaxParser::NumberContext>(i);
+}
+
+
+size_t CAsyntaxParser::RgbContext::getRuleIndex() const {
+  return CAsyntaxParser::RuleRgb;
+}
+
+void CAsyntaxParser::RgbContext::enterRule(tree::ParseTreeListener *listener) {
+  auto parserListener = dynamic_cast<CAsyntaxListener *>(listener);
+  if (parserListener != nullptr)
+    parserListener->enterRgb(this);
+}
+
+void CAsyntaxParser::RgbContext::exitRule(tree::ParseTreeListener *listener) {
+  auto parserListener = dynamic_cast<CAsyntaxListener *>(listener);
+  if (parserListener != nullptr)
+    parserListener->exitRgb(this);
+}
+
+CAsyntaxParser::RgbContext* CAsyntaxParser::rgb() {
+  RgbContext *_localctx = _tracker.createInstance<RgbContext>(_ctx, getState());
+  enterRule(_localctx, 20, CAsyntaxParser::RuleRgb);
+
+#if __cplusplus > 201703L
+  auto onExit = finally([=, this] {
+#else
+  auto onExit = finally([=] {
+#endif
+    exitRule();
+  });
+  try {
+    enterOuterAlt(_localctx, 1);
+    setState(114);
+    match(CAsyntaxParser::T__14);
+    setState(115);
+    number();
+    setState(116);
+    match(CAsyntaxParser::T__3);
+    setState(117);
+    number();
+    setState(118);
+    match(CAsyntaxParser::T__3);
+    setState(119);
+    number();
+    setState(120);
+    match(CAsyntaxParser::T__8);
+   
+  }
+  catch (RecognitionException &e) {
+    _errHandler->reportError(this, e);
+    _localctx->exception = std::current_exception();
+    _errHandler->recover(this, _localctx->exception);
+  }
+
+  return _localctx;
+}
+
+//----------------- NumberContext ------------------------------------------------------------------
+
+CAsyntaxParser::NumberContext::NumberContext(ParserRuleContext *parent, size_t invokingState)
+  : ParserRuleContext(parent, invokingState) {
+}
+
+tree::TerminalNode* CAsyntaxParser::NumberContext::INTEGER() {
+  return getToken(CAsyntaxParser::INTEGER, 0);
+}
+
+tree::TerminalNode* CAsyntaxParser::NumberContext::REAL() {
+  return getToken(CAsyntaxParser::REAL, 0);
+}
+
+
+size_t CAsyntaxParser::NumberContext::getRuleIndex() const {
+  return CAsyntaxParser::RuleNumber;
+}
+
+void CAsyntaxParser::NumberContext::enterRule(tree::ParseTreeListener *listener) {
+  auto parserListener = dynamic_cast<CAsyntaxListener *>(listener);
+  if (parserListener != nullptr)
+    parserListener->enterNumber(this);
+}
+
+void CAsyntaxParser::NumberContext::exitRule(tree::ParseTreeListener *listener) {
+  auto parserListener = dynamic_cast<CAsyntaxListener *>(listener);
+  if (parserListener != nullptr)
+    parserListener->exitNumber(this);
+}
+
+CAsyntaxParser::NumberContext* CAsyntaxParser::number() {
+  NumberContext *_localctx = _tracker.createInstance<NumberContext>(_ctx, getState());
+  enterRule(_localctx, 22, CAsyntaxParser::RuleNumber);
+  size_t _la = 0;
+
+#if __cplusplus > 201703L
+  auto onExit = finally([=, this] {
+#else
+  auto onExit = finally([=] {
+#endif
+    exitRule();
+  });
+  try {
+    enterOuterAlt(_localctx, 1);
+    setState(122);
+    _la = _input->LA(1);
+    if (!(_la == CAsyntaxParser::INTEGER
+
+    || _la == CAsyntaxParser::REAL)) {
+    _errHandler->recoverInline(this);
+    }
+    else {
+      _errHandler->reportMatch(this);
+      consume();
+    }
    
   }
   catch (RecognitionException &e) {

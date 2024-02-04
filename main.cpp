@@ -1,17 +1,16 @@
 #include <bits/chrono.h>
 #include <cstdio>
 #include <fstream>
-#include<iostream>
+#include <iostream>
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
 #include <cmath>
 #include <cstdlib>
 #include "shader.h"
+#include "CAParse.h"
 #include <png.h>
 #include <pngconf.h>
 #include <sstream>
-#include "grammar/CAsyntaxLexer.h"
-#include "grammar/CAsyntaxParser.h"
 
 const unsigned int SCREEN_WIDTH = 1920;
 const unsigned int SCREEN_HEIGHT = 1080;
@@ -165,34 +164,10 @@ void readpng_cleanup() {
     }
 }
 
-antlr4::tree::ParseTree* getTree(std::string caDefinition){
-	antlr4::ANTLRInputStream input(caDefinition);
-	CAsyntaxLexer lexer(&input);
-	antlr4::CommonTokenStream tokens(&lexer);
-
-	tokens.fill();
-	CAsyntaxParser parser(&tokens);
-	auto tree = parser.prog();
-	std::cout << tree->toStringTree(&parser) << std::endl << std::endl;
-	return tree;
-}
-
 int main(int argc,char **argv)
 {
 	if(true){
-		std::string caCode;
-		std::ifstream caFile;
-		caFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-		try{
-			caFile.open("grammar/example.ca");
-			std::stringstream caCodeStream;
-			caCodeStream << caFile.rdbuf();
-			caFile.close();
-			caCode = caCodeStream.str();
-		}catch(std::ifstream::failure e){
-			std::cout << "ERR" <<std::endl;
-		}
-		auto tree = getTree(caCode);
+		readCAFromFile("grammar/example.ca");
 		return 0;
 	}
 
@@ -200,7 +175,7 @@ int main(int argc,char **argv)
 	if(argc>=2){
 		filename= argv[1];
 	}else{
-		filename=new char[]{"wowg.png"};
+		filename=new char[]{"images/wowg.png"};
 	}
 	int v = pnginit(filename);
 	std::cout << v <<std::endl;
@@ -315,8 +290,8 @@ int main(int argc,char **argv)
 
 	//sgader compilation
 	errorHandle();
-	Shader screenShader = Shader("vertex.glsl","fragment.glsl");
-	HotShader computeShader = HotShader("compute.glsl");
+	Shader screenShader = Shader("shaders/vertex.glsl","shaders/firef.glsl");
+	HotShader computeShader = HotShader("shaders/firec.glsl");
 	errorHandle();
 
 

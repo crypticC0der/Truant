@@ -1,6 +1,6 @@
 grammar CAsyntax;
 prog: definition ';' law ';';
-definition: 'let' stateflag ':' NAME ',' COLOR
+definition: 'let' stateflag ':' NAME ',' color
     | definition ';' definition;
 stateflag: BOOLFLAG;
 law: law ';' law
@@ -16,16 +16,19 @@ cond: val COMPARISON val
 val: 'rand'
     | number
     | neighborhood '.' state;
-number: INTEGER
-    | REAL;
 neighborhood: 'nm'
     | 'nv';
 state: stateflag;
+color: HEX
+    | rgb;
+rgb: 'rgb(' number','number',' number')';
+number: INTEGER
+    | REAL;
 
 OP: '|' | '&' | '^';
 COMPARISON: '>' | '<' | '=' | 'mod';
 BOOLFLAG: 's'INTEGER;
-COLOR: '#' [0-9a-f] [0-9a-f] [0-9a-f] [0-9a-f] [0-9a-f] [0-9a-f];
+HEX: '#' [0-9a-f] [0-9a-f] [0-9a-f] [0-9a-f] [0-9a-f] [0-9a-f];
 NAME: [a-zA-Z]+ ;
 INTEGER: '0' | [1-9] [0-9]*;
 REAL: INTEGER '.' [0-9]+;

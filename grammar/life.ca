@@ -1,0 +1,4 @@
+s3 -> s4 if not nm.s3= 3 | nm.s3= 2;
+s4 -> s3 if nm.s3= 3;
+let s3:alive, #0000ff;
+let s4:dead, #000000;

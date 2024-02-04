@@ -37,14 +37,20 @@ public:
   virtual void enterVal(CAsyntaxParser::ValContext * /*ctx*/) override { }
   virtual void exitVal(CAsyntaxParser::ValContext * /*ctx*/) override { }
 
-  virtual void enterNumber(CAsyntaxParser::NumberContext * /*ctx*/) override { }
-  virtual void exitNumber(CAsyntaxParser::NumberContext * /*ctx*/) override { }
-
   virtual void enterNeighborhood(CAsyntaxParser::NeighborhoodContext * /*ctx*/) override { }
   virtual void exitNeighborhood(CAsyntaxParser::NeighborhoodContext * /*ctx*/) override { }
 
   virtual void enterState(CAsyntaxParser::StateContext * /*ctx*/) override { }
   virtual void exitState(CAsyntaxParser::StateContext * /*ctx*/) override { }
+
+  virtual void enterColor(CAsyntaxParser::ColorContext * /*ctx*/) override { }
+  virtual void exitColor(CAsyntaxParser::ColorContext * /*ctx*/) override { }
+
+  virtual void enterRgb(CAsyntaxParser::RgbContext * /*ctx*/) override { }
+  virtual void exitRgb(CAsyntaxParser::RgbContext * /*ctx*/) override { }
+
+  virtual void enterNumber(CAsyntaxParser::NumberContext * /*ctx*/) override { }
+  virtual void exitNumber(CAsyntaxParser::NumberContext * /*ctx*/) override { }
 
 
   virtual void enterEveryRule(antlr4::ParserRuleContext * /*ctx*/) override { }

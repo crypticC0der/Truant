@@ -14,13 +14,14 @@ public:
   enum {
     T__0 = 1, T__1 = 2, T__2 = 3, T__3 = 4, T__4 = 5, T__5 = 6, T__6 = 7, 
     T__7 = 8, T__8 = 9, T__9 = 10, T__10 = 11, T__11 = 12, T__12 = 13, T__13 = 14, 
-    OP = 15, COMPARISON = 16, BOOLFLAG = 17, COLOR = 18, NAME = 19, INTEGER = 20, 
-    REAL = 21, WS = 22
+    T__14 = 15, OP = 16, COMPARISON = 17, BOOLFLAG = 18, HEX = 19, NAME = 20, 
+    INTEGER = 21, REAL = 22, WS = 23
   };
 
   enum {
     RuleProg = 0, RuleDefinition = 1, RuleStateflag = 2, RuleLaw = 3, RuleTransition = 4, 
-    RuleCond = 5, RuleVal = 6, RuleNumber = 7, RuleNeighborhood = 8, RuleState = 9
+    RuleCond = 5, RuleVal = 6, RuleNeighborhood = 7, RuleState = 8, RuleColor = 9, 
+    RuleRgb = 10, RuleNumber = 11
   };
 
   explicit CAsyntaxParser(antlr4::TokenStream *input);
@@ -47,9 +48,11 @@ public:
   class TransitionContext;
   class CondContext;
   class ValContext;
-  class NumberContext;
   class NeighborhoodContext;
-  class StateContext; 
+  class StateContext;
+  class ColorContext;
+  class RgbContext;
+  class NumberContext; 
 
   class  ProgContext : public antlr4::ParserRuleContext {
   public:
@@ -71,7 +74,7 @@ public:
     virtual size_t getRuleIndex() const override;
     StateflagContext *stateflag();
     antlr4::tree::TerminalNode *NAME();
-    antlr4::tree::TerminalNode *COLOR();
+    ColorContext *color();
     std::vector<DefinitionContext *> definition();
     DefinitionContext* definition(size_t i);
 
@@ -159,20 +162,6 @@ public:
 
   ValContext* val();
 
-  class  NumberContext : public antlr4::ParserRuleContext {
-  public:
-    NumberContext(antlr4::ParserRuleContext *parent, size_t invokingState);
-    virtual size_t getRuleIndex() const override;
-    antlr4::tree::TerminalNode *INTEGER();
-    antlr4::tree::TerminalNode *REAL();
-
-    virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
-    virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
-   
-  };
-
-  NumberContext* number();
-
   class  NeighborhoodContext : public antlr4::ParserRuleContext {
   public:
     NeighborhoodContext(antlr4::ParserRuleContext *parent, size_t invokingState);
@@ -197,6 +186,48 @@ public:
   };
 
   StateContext* state();
+
+  class  ColorContext : public antlr4::ParserRuleContext {
+  public:
+    ColorContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *HEX();
+    RgbContext *rgb();
+
+    virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
+    virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
+   
+  };
+
+  ColorContext* color();
+
+  class  RgbContext : public antlr4::ParserRuleContext {
+  public:
+    RgbContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    std::vector<NumberContext *> number();
+    NumberContext* number(size_t i);
+
+    virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
+    virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
+   
+  };
+
+  RgbContext* rgb();
+
+  class  NumberContext : public antlr4::ParserRuleContext {
+  public:
+    NumberContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *INTEGER();
+    antlr4::tree::TerminalNode *REAL();
+
+    virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
+    virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
+   
+  };
+
+  NumberContext* number();
 
 
   bool sempred(antlr4::RuleContext *_localctx, size_t ruleIndex, size_t predicateIndex) override;
