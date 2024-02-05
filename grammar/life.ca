@@ -1,4 +1,5 @@
-s3 -> s4 if not nm.s3= 3 | nm.s3= 2;
-s4 -> s3 if nm.s3= 3;
-let s3:alive, #0000ff;
-let s4:dead, #000000;
+let s0:ground, #000000;
+let s1:tree, #ffffff;
+
+s1 -> s0 if not (nm.s1 = 3 | nm.s1 = 2);
+s0 -> s1 if nm.s3 = 3;

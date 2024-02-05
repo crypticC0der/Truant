@@ -40,12 +40,12 @@ public:
 				col = ctx->color()->HEX()->getText();
 				auto rgb = hexToRGB(col);
 				std::stringstream vecbuilder;
-				vecbuilder << "vec4(" << std::get<0>(rgb) << "f," <<std::get<1>(rgb) << "f," <<std::get<2>(rgb) <<"f,1f)";
+				vecbuilder << "vec4(" << std::get<0>(rgb) << "," <<std::get<1>(rgb) << "," <<std::get<2>(rgb) <<",1)";
 				col = vecbuilder.str();
 			}else{
 				CAsyntaxParser::RgbContext* rctx = ctx->color()->rgb();
 				std::stringstream vecbuilder;
-				vecbuilder << "vec4(" << rctx->number(0)->getText() << "f," << rctx->number(1)->getText() << "f," << rctx->number(2)->getText() << "f,1f)";
+				vecbuilder << "vec4(" << rctx->number(0)->getText() << "," << rctx->number(1)->getText() << "," << rctx->number(2)->getText() << ",1)";
 				col=vecbuilder.str();
 			}
 
@@ -69,9 +69,9 @@ public:
 		"int calls=0;\n"
 		"float rand(vec2 co){\n"
 		"	calls+=1;\n"
-		"    return fract(sin(dot(co + calls,\n"
-		"						 vec2(time+7.274,\n"
-		"							  0.08317*mouse.y + 0.031873*mouse.x + 78.233) ))\n"
+		"    return fract(sin(float(dot(co + calls,\n"
+		"						 dvec2(sqrt(time/10)+7.274,\n"
+		"							  78.233) )))\n"
 		"				 * (calls+64.236));\n"
 		"}\n"
 		"\n"
@@ -131,7 +131,7 @@ public:
 
 	std::string valToStr(CAsyntaxParser::ValContext* ctx){
 		if(ctx->number()){
-			return ctx->number()->getText()+"f";
+			return ctx->number()->getText();
 		}else if(ctx->neighborhood()){
 			std::stringstream nbuilder;
 			if(ctx->neighborhood()->getText()=="nm"){
@@ -146,9 +146,27 @@ public:
 		}
 	}
 
+	std::string NumToString(CAsyntaxParser::NumberContext* ctx){
+		if(ctx->INTEGER()){
+			return ctx->getText();
+		}else{
+			return ctx->getText()+"f";
+
+		}
+	}
+
+	std::string CompToStr(antlr4::tree::TerminalNode* comp){
+		if(comp->getText()=="="){
+			return "==";
+		}else{
+			return comp->getText();
+		}
+	}
+
+
 	std::string CondToBool(CAsyntaxParser::CondContext* ctx){
 		if(ctx->COMPARISON()){
-			return valToStr(ctx->val(0)) + ctx->COMPARISON()->getText() + valToStr(ctx->val(1));
+			return valToStr(ctx->val(0)) + CompToStr(ctx->COMPARISON()) + valToStr(ctx->val(1));
 		}else if(ctx->OP()){
 			return CondToBool(ctx->cond(0)) + " " + ctx->OP()->getText() + ctx->OP()->getText() + " " + CondToBool(ctx->cond(1));
 		}else if(ctx->getText().substr(0,1)=="("){

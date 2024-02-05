@@ -4,13 +4,15 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <unordered_map>
+#include "CAParse.h"
 
 class Shader{
 	public:
 		uint ID;
-		Shader(const char* vPath,const char* fPath);
-		Shader(const char* cPath);
+		Shader(std::string vertCode,std::string fragCode);
+		Shader(std::string computeCode);
 		void use();
 		void setM4(const std::string &name,float* values) const;
 		void set1i(const std::string &name,int value) const;
@@ -19,7 +21,7 @@ class Shader{
 		void set2f(const std::string &name,double* value) const;
 };
 
-Shader::Shader(const char* vertexPath,const char* fragmentPath){
+Shader ScreenFromPath(const char* vertexPath,const char* fragmentPath){
 	std::string vertexCode;
 	std::string fragmentCode;
 	std::ifstream vShaderFile;
@@ -42,6 +44,10 @@ Shader::Shader(const char* vertexPath,const char* fragmentPath){
 	}catch(std::ifstream::failure e){
 		std::cout << "ERR"<<std::endl;
 	}
+	return Shader(vertexCode,fragmentCode);
+}
+
+Shader::Shader(std::string vertexCode,std::string fragmentCode){
 	const char* vShaderCode = vertexCode.c_str();
 	const char* fShaderCode = fragmentCode.c_str();
 
@@ -81,7 +87,7 @@ Shader::Shader(const char* vertexPath,const char* fragmentPath){
 	glDeleteShader(fragment);
 }
 
-Shader::Shader(const char* computePath){
+Shader ComputeFromPath(const char* computePath){
 	std::string computeCode;
 	std::ifstream cShaderFile;
 	cShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
@@ -97,6 +103,10 @@ Shader::Shader(const char* computePath){
 	}catch(std::ifstream::failure e){
 		std::cout << "ERR"<<std::endl;
 	}
+	return Shader(computeCode);
+}
+
+Shader::Shader(std::string computeCode){
 	const char* cShaderCode = computeCode.c_str();
 
 	unsigned int compute;
@@ -148,79 +158,132 @@ void Shader::set1f(const std::string &name,float value) const{
 	glUniform1f(glGetUniformLocation(ID,name.c_str()),value);
 }
 
-class HotShader : public Shader{
+class ShaderSet{
+	private:
+		std::hash<std::string> caHasher;
+		size_t caHash;
+		Shader *screenShader;
+		Shader *computeShader;
+		const std::string vertCode =
+			"#version 460 core\n"
+			"layout (location = 0) in vec3 pos;\n"
+			"layout (location = 1) in vec2 uvs;\n"
+			"out vec2 UVs;\n"
+			"\n"
+			"void main()\n"
+			"{\n"
+			"	gl_Position = vec4(pos.x, pos.y, pos.z, 1.0);\n"
+			"	UVs = uvs;\n"
+			"}";
 	public:
-		char** filePaths;
-		std::hash<std::string> hasher;
-		size_t hash;
-		HotShader(char* vPath,char* fPath);
-		HotShader(char* cPath);
-		~HotShader(){
-			free(filePaths);
-		}
-		bool tryRefresh();
+		ShaderSet(const char* caPath);
+		bool Update(const char* caPath);
+		void useScreen();
+		void useCompute();
+		void setM4(const std::string &name,float* values,bool screenShader) const;
+		void set1i(const std::string &name,int value,bool screenShader) const;
+		void set1f(const std::string &name,float value,bool screenShader) const;
+		void set2f(const std::string &name,float* value,bool screenShader) const;
+		void set2f(const std::string &name,double* value,bool screenShader) const;
 };
 
-
-HotShader::HotShader(char* vPath,char* fPath) :
-	Shader(vPath,fPath){
-	filePaths = new char*[2];
-	filePaths[0] = vPath;
-	filePaths[1] = fPath;
+void ShaderSet::setM4(const std::string &name,float* values,bool screen) const{
+	if(screen){
+		screenShader->setM4(name,values);
+	}else{
+		computeShader->setM4(name,values);
+	}
 }
 
-
-HotShader::HotShader(char* cPath) :
-	Shader(cPath){
-	filePaths = new char*[1];
-	filePaths[0] = cPath;
-	hash = hasher(cPath);
+void ShaderSet::set1i(const std::string &name,int value,bool screen) const{
+	if(screen){
+		screenShader->set1i(name,value);
+	}else{
+		computeShader->set1i(name,value);
+	}
 }
 
-bool HotShader::tryRefresh(){
-	std::string computeCode;
-	std::ifstream cShaderFile;
-	cShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
+void ShaderSet::set1f(const std::string &name,float value,bool screen) const{
+	if(screen){
+		screenShader->set1f(name,value);
+	}else{
+		computeShader->set1f(name,value);
+	}
+}
+
+void ShaderSet::set2f(const std::string &name,float* value,bool screen) const{
+	if(screen){
+		screenShader->set2f(name,value);
+	}else{
+		computeShader->set2f(name,value);
+	}
+}
+
+void ShaderSet::set2f(const std::string &name,double* value,bool screen) const{
+	if(screen){
+		screenShader->set2f(name,value);
+	}else{
+		computeShader->set2f(name,value);
+	}
+}
+
+void ShaderSet::useScreen(){screenShader->use();}
+void ShaderSet::useCompute(){computeShader->use();}
+
+ShaderSet::ShaderSet(const char* caPath){
+	std::string caCode;
+	std::ifstream caFile;
+	caFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
 	try{
-		cShaderFile.open(filePaths[0]);
-		std::stringstream cShaderStream;
+		caFile.open(caPath);
+		std::stringstream caStream;
 
-		cShaderStream << cShaderFile.rdbuf();
+		caStream << caFile.rdbuf();
 
-		cShaderFile.close();
+		caFile.close();
 
-		computeCode = cShaderStream.str();
-		size_t nhash = hasher(computeCode);
-		if(nhash==hash){
-			return false;
-		}
-		hash=nhash;
+		caCode = caStream.str();
 	}catch(std::ifstream::failure e){
 		std::cout << "ERR"<<std::endl;
 	}
-	const char* cShaderCode = computeCode.c_str();
 
-	unsigned int compute;
-	int success;
-	char infoLog[512];
+	caHash = caHasher(caCode);
+	std::tuple<std::string,std::string> shaderCode = navigateTree(caCode);
+	std::string fragCode = std::get<0>(shaderCode);
+	std::string computeCode = std::get<1>(shaderCode);
+	screenShader = new Shader(vertCode,fragCode);
+	computeShader = new Shader(computeCode);
+}
 
-	compute= glCreateShader(GL_COMPUTE_SHADER);
-	glShaderSource(compute,1,&cShaderCode,NULL);
-	glCompileShader(compute);
-	glGetShaderiv(compute,GL_COMPILE_STATUS,&success);
-	if(!success){
-		glGetShaderInfoLog(compute,512,NULL,infoLog);
-		std::cout << "compute compilation err " << infoLog << std::endl;
+bool ShaderSet::Update(const char* caPath){
+	std::string caCode;
+	std::ifstream caFile;
+	caFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
+	try{
+		caFile.open(caPath);
+		std::stringstream caStream;
+
+		caStream << caFile.rdbuf();
+
+		caFile.close();
+
+		caCode = caStream.str();
+	}catch(std::ifstream::failure e){
+		std::cout << "ERR"<<std::endl;
 	}
 
-	ID=glCreateProgram();
-	glAttachShader(ID,compute);
-	glLinkProgram(ID);
-	glGetProgramiv(ID,GL_LINK_STATUS,&success);
-	if(!success){
-		glGetShaderInfoLog(ID,512,NULL,infoLog);
-		std::cout << "link err " << infoLog << std::endl;
+	size_t newHash = caHasher(caCode);
+	if(newHash == caHash){
+		return false;
+	}else{
+		caHash=newHash;
+		std::tuple<std::string,std::string> shaderCode = navigateTree(caCode);
+		std::string fragCode = std::get<0>(shaderCode);
+		std::string computeCode = std::get<1>(shaderCode);
+		delete screenShader;
+		delete computeShader;
+		screenShader = new Shader(vertCode,fragCode);
+		computeShader = new Shader(computeCode);
+		return true;
 	}
-	glDeleteShader(compute);
-	return true;
 }

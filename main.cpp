@@ -166,10 +166,6 @@ void readpng_cleanup() {
 
 int main(int argc,char **argv)
 {
-	if(true){
-		readCAFromFile("grammar/example.ca");
-		return 0;
-	}
 
 	char* filename;
 	if(argc>=2){
@@ -290,8 +286,7 @@ int main(int argc,char **argv)
 
 	//sgader compilation
 	errorHandle();
-	Shader screenShader = Shader("shaders/vertex.glsl","shaders/firef.glsl");
-	HotShader computeShader = HotShader("shaders/firec.glsl");
+	ShaderSet shaders = ShaderSet("grammar/fire.ca");
 	errorHandle();
 
 
@@ -307,7 +302,7 @@ int main(int argc,char **argv)
 	{
 		glfwGetCursorPos(window, mpos, (mpos+1));
 		if(mpos[0]>0 && mpos[0]<200){
-			computeShader.tryRefresh();
+			shaders.Update("grammar/fire.ca");
 		}
 
 		auto t1 = std::chrono::high_resolution_clock::now();
@@ -317,10 +312,10 @@ int main(int argc,char **argv)
 		// std::cout << mpos[0] << ", "<<mpos[1]<<std::endl;
 
 
-		computeShader.use();
-		computeShader.set1f("time",t);
-		computeShader.set2f("mouse",mpos);
-		computeShader.set2f("resolution",res);
+		shaders.useCompute();
+		shaders.set1f("time",t,false);
+		shaders.set2f("mouse",mpos,false);
+		shaders.set2f("resolution",res,false);
 
 		if ((i%2)==0){
 			glBindImageTexture(0, inputTex, 0,
@@ -348,8 +343,8 @@ int main(int argc,char **argv)
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-		screenShader.use();
-		screenShader.set1i("screen", 0);
+		shaders.useScreen();
+		shaders.set1i("screen", 0,true);
 		glBindVertexArray(VAO);
 		glDrawElements(GL_TRIANGLES, sizeof(indices) / sizeof(indices[0]),
 					   GL_UNSIGNED_INT, 0);

@@ -1,0 +1,7 @@
+let s0:ground, #000000;
+let s1:on, #ffffff;
+let s2:dying, #888888;
+
+s0 -> s1 if (nm.s1 = 2);
+s1 -> s2;
+s2 -> s0;

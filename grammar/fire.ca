@@ -1,4 +1,4 @@
-let s0:ground, #000000;
+let s0:ground, #201000;
 let s1:tree, #00ff00;
 let s2:fire, #ff0000;
 
