@@ -158,19 +158,19 @@ public:
 		}
 	}
 
-	std::string TransToStr(CAsyntaxParser::TransitionContext* ctx,std::string state){
+	std::string TransToStr(CAsyntaxParser::TransitionContext* ctx){
 		if(ctx->state()){
 			if(ctx->cond()){
 				if(ctx->transition()){
-					return CondToBool(ctx->cond()) + " ? " + (ctx->state()->getText()).substr(1) + " : " + TransToStr(ctx->transition(), state);
+					return CondToBool(ctx->cond()) + " ? " + (ctx->state()->getText()).substr(1) + " : " + TransToStr(ctx->transition());
 				}else{
-					return CondToBool(ctx->cond()) + " ? " + (ctx->state()->getText()).substr(1) + " : " + state;
+					return CondToBool(ctx->cond()) + " ? " + (ctx->state()->getText()).substr(1) + " : v";
 				}
 			}else{
 				return (ctx->state()->getText()).substr(1);
 			}
 		}else{
-			return "(" + TransToStr(ctx->transition(),state) + ")";
+			return "(" + TransToStr(ctx->transition()) + ")";
 		}
 	}
 
@@ -213,7 +213,7 @@ public:
 				previousstate = Lawleaf->stateflag()->getText().substr(1);
 				computeShader<< "\t\t\tbreak;\n\t\tcase " << previousstate << ":\n";
 			}
-			computeShader<< "\t\t\tv = " << TransToStr(Lawleaf->transition(),(Lawleaf->stateflag()->getText()).substr(1)) << ";\n";
+			computeShader<< "\t\t\tv = " << TransToStr(Lawleaf->transition()) << ";\n";
 		}
 		computeShader<< "\t\t\tbreak;\n\t}";
 	}
