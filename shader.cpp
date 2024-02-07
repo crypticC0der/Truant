@@ -129,6 +129,18 @@ void Shader::set2f(const std::string &name,float* v) const{
 	glUniform2f(glGetUniformLocation(ID,name.c_str()),v[0],v[1]);
 }
 
+void Shader::set3f(const std::string &name,double* v) const{
+	glUniform3f(glGetUniformLocation(ID,name.c_str()),v[0],v[1],v[2]);
+}
+
+void Shader::set3f(const std::string &name,float* v) const{
+	glUniform3f(glGetUniformLocation(ID,name.c_str()),v[0],v[1],v[2]);
+}
+
+void Shader::set2i(const std::string &name,int* v) const{
+	glUniform2i(glGetUniformLocation(ID,name.c_str()),v[0],v[1]);
+}
+
 void Shader::set1i(const std::string &name,int value) const{
 	glUniform1i(glGetUniformLocation(ID,name.c_str()),value);
 }
@@ -153,6 +165,14 @@ void ShaderSet::set1i(const std::string &name,int value,bool screen) const{
 	}
 }
 
+void ShaderSet::set2i(const std::string &name,int* v,bool screen) const{
+	if(screen){
+		screenShader->set2i(name,v);
+	}else{
+		computeShader->set2i(name,v);
+	}
+}
+
 void ShaderSet::set1f(const std::string &name,float value,bool screen) const{
 	if(screen){
 		screenShader->set1f(name,value);
@@ -160,6 +180,23 @@ void ShaderSet::set1f(const std::string &name,float value,bool screen) const{
 		computeShader->set1f(name,value);
 	}
 }
+
+void ShaderSet::set3f(const std::string &name,float* value,bool screen) const{
+	if(screen){
+		screenShader->set3f(name,value);
+	}else{
+		computeShader->set3f(name,value);
+	}
+}
+
+void ShaderSet::set3f(const std::string &name,double* value,bool screen) const{
+	if(screen){
+		screenShader->set3f(name,value);
+	}else{
+		computeShader->set3f(name,value);
+	}
+}
+
 
 void ShaderSet::set2f(const std::string &name,float* value,bool screen) const{
 	if(screen){

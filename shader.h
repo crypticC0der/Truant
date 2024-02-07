@@ -16,9 +16,12 @@ class Shader{
 		void use();
 		void setM4(const std::string &name,float* values) const;
 		void set1i(const std::string &name,int value) const;
+		void set2i(const std::string &name,int* value) const;
 		void set1f(const std::string &name,float value) const;
 		void set2f(const std::string &name,float* value) const;
 		void set2f(const std::string &name,double* value) const;
+		void set3f(const std::string &name,float* value) const;
+		void set3f(const std::string &name,double* value) const;
 };
 
 class ShaderSet{
@@ -47,9 +50,12 @@ class ShaderSet{
 		void useCompute();
 		void setM4(const std::string &name,float* values,bool screenShader) const;
 		void set1i(const std::string &name,int value,bool screenShader) const;
+		void set2i(const std::string &name,int* value,bool screenShader) const;
 		void set1f(const std::string &name,float value,bool screenShader) const;
 		void set2f(const std::string &name,float* value,bool screenShader) const;
 		void set2f(const std::string &name,double* value,bool screenShader) const;
+		void set3f(const std::string &name,double* value,bool screenShader) const;
+		void set3f(const std::string &name,float* value,bool screenShader) const;
 };
 
 Shader ScreenFromPath(const char* vertexPath,const char* fragmentPath);

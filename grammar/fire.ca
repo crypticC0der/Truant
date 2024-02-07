@@ -2,8 +2,8 @@ let s0:ground, #201000;
 let s1:tree, #00ff00;
 let s2:fire, #ff0000;
 
-s0 -> s1 if rand<0.01;
-s1 -> s2 if rand<0.001;
+s0 -> s1 if rand<0.00;
+s1 -> s2 if rand<0.000;
 s1 -> s2 if nm.s2>0;
 s2 -> s0;
 

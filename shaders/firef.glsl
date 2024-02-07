@@ -1,6 +1,7 @@
 #version 460 core
 out vec4 FragColor;
 uniform sampler2D screen;
+uniform vec3 camera;
 in vec2 UVs;
 void main() {
 	float r = texture(screen, UVs).x;

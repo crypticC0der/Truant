@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <bits/chrono.h>
 #include <cstdio>
 #include <fstream>
@@ -8,6 +9,7 @@
 #include <cstdlib>
 #include "shader.h"
 #include "CAParse.h"
+#include <list>
 #include <png.h>
 #include <pngconf.h>
 #include <sstream>
@@ -165,15 +167,60 @@ void readpng_cleanup() {
 }
 
 int frame;
+float dtime;
 uint inputTex,screenTex;
 bool paused=false;
 bool fps=false;
+float camera[3]{0.0f,0.0f,1};
+float spdMul=0.2f;
+std::list<int> keysHeld;
+
+void updateHeldKeys(){
+	float spd = spdMul*dtime/sqrt(camera[2]);
+	for(auto key : keysHeld){
+		switch(key){
+			//up down
+			case GLFW_KEY_W:
+				camera[1]+=spd*1.7f;
+				break;
+			case GLFW_KEY_S:
+				camera[1]-=spd*1.7f;
+				break;
+			//left right
+			case GLFW_KEY_A:
+				camera[0]-=spd;
+				break;
+			case GLFW_KEY_D:
+				camera[0]+=spd;
+				break;
+			//zoom
+			case GLFW_KEY_Q:
+				camera[2]-=camera[2]*dtime;
+				break;
+			case GLFW_KEY_E:
+				camera[2]+=camera[2]*dtime;
+				break;
+			case GLFW_KEY_O:
+				spdMul-=spdMul*dtime;
+				break;
+			case GLFW_KEY_P:
+				spdMul+=spdMul*dtime;
+				break;
+		}
+	}
+	camera[2] = std::max(camera[2],1.0f);
+}
 
 void key_callback(GLFWwindow* window, int key, int scancode,int action,int mods){
 	if(key==GLFW_KEY_SPACE && action==GLFW_PRESS){
 		paused=!paused;
 	}else if(key==GLFW_KEY_F && action==GLFW_PRESS){
 		fps=!fps;
+	}
+	if(action==GLFW_PRESS){
+		keysHeld.push_back(key);
+	}else if(action==GLFW_RELEASE){
+		keysHeld.remove(key);
 	}
 }
 
@@ -190,10 +237,15 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 		y = y% SCREEN_HEIGHT;
 		int width, height;
 		glfwGetWindowSize(window, &width, &height);
-		std::cout << "pressed left at x: " <<x << ", y: " <<y << std::endl;
+
+		y= height-y;
+
+		x= (x-(int)SCREEN_WIDTH/2)/camera[2] + SCREEN_WIDTH/2 + camera[0]*SCREEN_WIDTH;
+		y= (y-(int)(SCREEN_HEIGHT)/2)/camera[2] + SCREEN_HEIGHT/2 + camera[1]*SCREEN_HEIGHT;
 
 		if(px!=x || py!=y){
-			px=x;px=y;
+			std::cout << "pressed left at x: " <<x << ", y: " <<y << std::endl;
+			px=x;py=y;
 			if((frame%2)==1){
 				glBindTexture(GL_TEXTURE_2D,screenTex);
 			}else{
@@ -203,7 +255,7 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 				tex_data = new float[4*SCREEN_WIDTH*SCREEN_HEIGHT];
 				glGetTexImage(GL_TEXTURE_2D , 0, GL_RGBA, GL_FLOAT, tex_data);
 			}
-			tex_data[4*(SCREEN_WIDTH*(height - y) + x)]+=1;
+			tex_data[4*(SCREEN_WIDTH*y + x)]+=1;
 			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
 							GL_RGBA, GL_FLOAT, tex_data);
 			if(action==GLFW_RELEASE || !paused){
@@ -348,6 +400,7 @@ int main(int argc,char **argv)
 	float res[2] = {SCREEN_WIDTH,SCREEN_HEIGHT};
 	double mpos[] = {0,0};
 	auto t0 = std::chrono::high_resolution_clock::now();
+	auto prev = std::chrono::high_resolution_clock::now();
 	auto pstep = std::chrono::high_resolution_clock::now();
 	int i=0;
 	while (!glfwWindowShouldClose(window))
@@ -395,6 +448,12 @@ int main(int argc,char **argv)
 			frame++;
 		}
 
+		updateHeldKeys();
+		auto np = std::chrono::high_resolution_clock::now();
+		dtime= std::chrono::duration_cast<std::chrono::nanoseconds>
+			(np-prev).count()/(1e9);
+		prev = np;
+
 		i++;
 		if(i%60==0){
 			float sec= std::chrono::duration_cast<std::chrono::milliseconds>(t1-pstep).count()/1e3;
@@ -405,9 +464,13 @@ int main(int argc,char **argv)
 		}
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		// int size[] = {0,0};
+		// glfwGetWindowSize(window, size, size+1);
 
 		shaders.useScreen();
 		shaders.set1i("screen", 0,true);
+		shaders.set3f("camera", camera ,true);
+		// shaders.set2i("size", size,true);
 		glBindVertexArray(VAO);
 		glDrawElements(GL_TRIANGLES, sizeof(indices) / sizeof(indices[0]),
 					   GL_UNSIGNED_INT, 0);

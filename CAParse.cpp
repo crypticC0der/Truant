@@ -180,9 +180,11 @@ std::string CAListener::genFragmentShader(){
 	"#version 460 core\n"
 	"out vec4 FragColor;\n"
 	"uniform sampler2D screen;\n"
+	"uniform vec3 camera;\n"
+	"uniform ivec2 size;\n"
 	"in vec2 UVs;\n"
 	"void main() {\n"
-	"	float r = texture(screen, UVs).x;\n"
+	"	float r = texture(screen, ((UVs-0.5f)/camera.z + 0.5f) + camera.xy).x;\n"
 	"	switch(int(r)){\n"
 		+ fragmentShader.str() +
 	"		default: FragColor = vec4(0,0,0,1);break;\n"
