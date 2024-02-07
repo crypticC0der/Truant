@@ -18,7 +18,7 @@ const unsigned int SCREEN_HEIGHT = 1080;
 const unsigned short OPENGL_MAJOR_VERSION = 4;
 const unsigned short OPENGL_MINOR_VERSION = 6;
 
-bool vSync = true;
+bool vSync = false;
 
 float vertices[] =
 {
@@ -164,6 +164,56 @@ void readpng_cleanup() {
     }
 }
 
+int frame;
+uint inputTex,screenTex;
+bool paused=false;
+bool fps=false;
+
+void key_callback(GLFWwindow* window, int key, int scancode,int action,int mods){
+	if(key==GLFW_KEY_SPACE && action==GLFW_PRESS){
+		paused=!paused;
+	}else if(key==GLFW_KEY_F && action==GLFW_PRESS){
+		fps=!fps;
+	}
+}
+
+int px{-1},py{-1};
+int mousedown=GLFW_RELEASE;
+float *tex_data = new float[4*SCREEN_WIDTH*SCREEN_HEIGHT];
+void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
+	if(button==GLFW_MOUSE_BUTTON_LEFT){
+		mousedown=action;
+		double mpos[] = {0,0};
+		glfwGetCursorPos(window, mpos, (mpos+1));
+		int x{(int)mpos[0]},y{(int)mpos[1]};
+		x = x% SCREEN_WIDTH;
+		y = y% SCREEN_HEIGHT;
+		int width, height;
+		glfwGetWindowSize(window, &width, &height);
+		std::cout << "pressed left at x: " <<x << ", y: " <<y << std::endl;
+
+		if(px!=x || py!=y){
+			px=x;px=y;
+			if((frame%2)==1){
+				glBindTexture(GL_TEXTURE_2D,screenTex);
+			}else{
+				glBindTexture(GL_TEXTURE_2D,inputTex);
+			}
+			if(action==GLFW_PRESS || !paused){
+				tex_data = new float[4*SCREEN_WIDTH*SCREEN_HEIGHT];
+				glGetTexImage(GL_TEXTURE_2D , 0, GL_RGBA, GL_FLOAT, tex_data);
+			}
+			tex_data[4*(SCREEN_WIDTH*(height - y) + x)]+=1;
+			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
+							GL_RGBA, GL_FLOAT, tex_data);
+			if(action==GLFW_RELEASE || !paused){
+				free(tex_data);
+			}
+		}
+	}
+}
+
+
 int main(int argc,char **argv)
 {
 
@@ -231,9 +281,7 @@ int main(int argc,char **argv)
 	glVertexArrayElementBuffer(VAO, EBO);
 
 
-
 	uint* tex=new uint[2];
-	uint inputTex,screenTex;
 	glCreateTextures(GL_TEXTURE_2D, 2, tex);
 	inputTex=tex[0];
 	screenTex=tex[1];
@@ -286,23 +334,28 @@ int main(int argc,char **argv)
 
 	//sgader compilation
 	errorHandle();
+	// ShaderSet shaders = ShaderSet("shaders/compute.glsl","shaders/firef.glsl");
 	ShaderSet shaders = ShaderSet("grammar/fire.ca");
 	errorHandle();
 
 
-	int i=0;
+	frame=0;
 	float t;
 
+	glfwSetKeyCallback(window, key_callback);
+	glfwSetMouseButtonCallback(window,mouse_button_callback);
 
 	float res[2] = {SCREEN_WIDTH,SCREEN_HEIGHT};
 	double mpos[] = {0,0};
 	auto t0 = std::chrono::high_resolution_clock::now();
 	auto pstep = std::chrono::high_resolution_clock::now();
+	int i=0;
 	while (!glfwWindowShouldClose(window))
 	{
 		glfwGetCursorPos(window, mpos, (mpos+1));
 		if(mpos[0]>0 && mpos[0]<200){
 			shaders.Update("grammar/fire.ca");
+			// shaders.Update("shaders/firec.glsl","shaders/firef.glsl");
 		}
 
 		auto t1 = std::chrono::high_resolution_clock::now();
@@ -317,29 +370,39 @@ int main(int argc,char **argv)
 		shaders.set2f("mouse",mpos,false);
 		shaders.set2f("resolution",res,false);
 
-		if ((i%2)==0){
-			glBindImageTexture(0, inputTex, 0,
-							   GL_FALSE, 0, GL_READ_ONLY, GL_RGBA32F);
-			glBindImageTexture(1, screenTex, 0,
-							   GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
-		}else{
-			glBindImageTexture(0, screenTex, 0,
-							   GL_FALSE, 0, GL_READ_ONLY, GL_RGBA32F);
-			glBindImageTexture(1, inputTex, 0,
-							   GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
+		if(mousedown!=GLFW_RELEASE){
+			mouse_button_callback(window, GLFW_MOUSE_BUTTON_LEFT, GLFW_REPEAT, 0);
 		}
+
+		if(!paused){
+			if ((frame%2)==0){
+				glBindImageTexture(0, inputTex, 0,
+								GL_FALSE, 0, GL_READ_ONLY, GL_RGBA32F);
+				glBindImageTexture(1, screenTex, 0,
+								GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
+			}else{
+				glBindImageTexture(0, screenTex, 0,
+								GL_FALSE, 0, GL_READ_ONLY, GL_RGBA32F);
+				glBindImageTexture(1, inputTex, 0,
+								GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
+			}
+
+			glDispatchCompute(
+				std::ceil(SCREEN_WIDTH / 32),
+				std::ceil(SCREEN_HEIGHT / 30),
+				1);
+			glMemoryBarrier(GL_ALL_BARRIER_BITS);
+			frame++;
+		}
+
 		i++;
 		if(i%60==0){
 			float sec= std::chrono::duration_cast<std::chrono::milliseconds>(t1-pstep).count()/1e3;
-			std::cout << "fps: " << 60.0/sec <<std::endl;
+			if(fps){
+				std::cout << "fps: " << 60.0/sec <<std::endl;
+			}
 			pstep=t1;
 		}
-
-		glDispatchCompute(
-			std::ceil(SCREEN_WIDTH / 30),
-			std::ceil(SCREEN_HEIGHT / 30),
-			1);
-		glMemoryBarrier(GL_ALL_BARRIER_BITS);
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
