@@ -1,9 +1,8 @@
-let s0:ground, #201000;
-let s1:tree, #00ff00;
-let s2:fire, #ff0000;
+let ground, #201000;
+let tree:0, #00ff00;
+let fire, #ff0000;
 
-s0 -> s1 if rand<0.00;
-s1 -> s2 if rand<0.000;
-s1 -> s2 if nm.s2>0;
-s2 -> s0;
-
+ground -> tree if rand<0.01;
+tree -> fire if rand<0.001;
+tree -> fire if nm.fire >0;
+fire -> ground;

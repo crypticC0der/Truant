@@ -1,8 +1,9 @@
 grammar CAsyntax;
 prog: definition ';' law ';';
-definition: 'let' stateflag ':' NAME ',' color
+definition: 'let' stateflag ',' color
+    | 'let' stateflag ':' INTEGER ',' color
     | definition ';' definition;
-stateflag: BOOLFLAG;
+stateflag: NAME;
 law: law ';' law
     | stateflag '->' transition;
 transition: state 'if' cond

@@ -171,7 +171,7 @@ float dtime;
 uint inputTex,screenTex;
 bool paused=false;
 bool fps=false;
-float camera[3]{0.0f,0.0f,1};
+float camera[3]{0.0f,0.0f,4};
 float spdMul=0.2f;
 std::list<int> keysHeld;
 
@@ -224,6 +224,20 @@ void key_callback(GLFWwindow* window, int key, int scancode,int action,int mods)
 	}
 }
 
+void incrementData(float* data){
+	auto it = CAListener::used_nums.find((int)(*data));
+	if(it!=CAListener::used_nums.end()){
+		it = std::next(it);
+		if(it!=CAListener::used_nums.end()){
+			*data = (float)(*it);
+		}else{
+			*data = (float)(*CAListener::used_nums.begin());
+		}
+	}else{
+		*data = (float)(*CAListener::used_nums.begin());
+	}
+}
+
 int px{-1},py{-1};
 int mousedown=GLFW_RELEASE;
 float *tex_data = new float[4*SCREEN_WIDTH*SCREEN_HEIGHT];
@@ -233,8 +247,6 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 		double mpos[] = {0,0};
 		glfwGetCursorPos(window, mpos, (mpos+1));
 		int x{(int)mpos[0]},y{(int)mpos[1]};
-		x = x% SCREEN_WIDTH;
-		y = y% SCREEN_HEIGHT;
 		int width, height;
 		glfwGetWindowSize(window, &width, &height);
 
@@ -242,6 +254,8 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 
 		x= (x-(int)SCREEN_WIDTH/2)/camera[2] + SCREEN_WIDTH/2 + camera[0]*SCREEN_WIDTH;
 		y= (y-(int)(SCREEN_HEIGHT)/2)/camera[2] + SCREEN_HEIGHT/2 + camera[1]*SCREEN_HEIGHT;
+		x = x% SCREEN_WIDTH;
+		y = y% SCREEN_HEIGHT;
 
 		if(px!=x || py!=y){
 			std::cout << "pressed left at x: " <<x << ", y: " <<y << std::endl;
@@ -252,15 +266,21 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 				glBindTexture(GL_TEXTURE_2D,inputTex);
 			}
 			if(action==GLFW_PRESS || !paused){
+				std::cout << "new" <<std::endl;
 				tex_data = new float[4*SCREEN_WIDTH*SCREEN_HEIGHT];
 				glGetTexImage(GL_TEXTURE_2D , 0, GL_RGBA, GL_FLOAT, tex_data);
 			}
-			tex_data[4*(SCREEN_WIDTH*y + x)]+=1;
+			incrementData(tex_data + 4*(SCREEN_WIDTH*y + x));
 			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
 							GL_RGBA, GL_FLOAT, tex_data);
-			if(action==GLFW_RELEASE || !paused){
-				free(tex_data);
-			}
+		}
+		if((action==GLFW_RELEASE || !paused) && tex_data){
+			std::cout << "free" <<std::endl;
+			free(tex_data);
+			tex_data=nullptr;
+		}
+		if(action==GLFW_RELEASE){
+			px=-1;py=-1;
 		}
 	}
 }
@@ -269,13 +289,19 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 int main(int argc,char **argv)
 {
 
-	char* filename;
-	if(argc>=2){
-		filename= argv[1];
+	char* imageFile;
+	char* caFile;
+	if(argc>=3){
+		caFile = argv[2];
 	}else{
-		filename=new char[]{"images/wowg.png"};
+		caFile = new char[]{"grammar/fire.ca"};
 	}
-	int v = pnginit(filename);
+	if(argc>=2){
+		imageFile= argv[1];
+	}else{
+		imageFile=new char[]{"images/wowg.png"};
+	}
+	int v = pnginit(imageFile);
 	std::cout << v <<std::endl;
 	int* ch = new int[1];
 	unsigned long* rb = new unsigned long[1];
@@ -299,10 +325,11 @@ int main(int argc,char **argv)
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, OPENGL_MINOR_VERSION);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 	glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
+	glfwWindowHintString(GLFW_X11_CLASS_NAME,"automaton");
 
 
 	GLFWwindow* window =
-		glfwCreateWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "test", NULL, NULL);
+		glfwCreateWindow(SCREEN_WIDTH, SCREEN_HEIGHT, caFile, NULL, NULL);
 	glfwMakeContextCurrent(window);
 	glfwSwapInterval(vSync);
 
@@ -387,7 +414,7 @@ int main(int argc,char **argv)
 	//sgader compilation
 	errorHandle();
 	// ShaderSet shaders = ShaderSet("shaders/compute.glsl","shaders/firef.glsl");
-	ShaderSet shaders = ShaderSet("grammar/fire.ca");
+	ShaderSet shaders = ShaderSet(caFile);
 	errorHandle();
 
 
@@ -407,7 +434,7 @@ int main(int argc,char **argv)
 	{
 		glfwGetCursorPos(window, mpos, (mpos+1));
 		if(mpos[0]>0 && mpos[0]<200){
-			shaders.Update("grammar/fire.ca");
+			shaders.Update(caFile);
 			// shaders.Update("shaders/firec.glsl","shaders/firef.glsl");
 		}
 

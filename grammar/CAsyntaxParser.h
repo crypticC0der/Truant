@@ -73,8 +73,8 @@ public:
     DefinitionContext(antlr4::ParserRuleContext *parent, size_t invokingState);
     virtual size_t getRuleIndex() const override;
     StateflagContext *stateflag();
-    antlr4::tree::TerminalNode *NAME();
     ColorContext *color();
+    antlr4::tree::TerminalNode *INTEGER();
     std::vector<DefinitionContext *> definition();
     DefinitionContext* definition(size_t i);
 
@@ -89,7 +89,7 @@ public:
   public:
     StateflagContext(antlr4::ParserRuleContext *parent, size_t invokingState);
     virtual size_t getRuleIndex() const override;
-    antlr4::tree::TerminalNode *BOOLFLAG();
+    antlr4::tree::TerminalNode *NAME();
 
     virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
     virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;

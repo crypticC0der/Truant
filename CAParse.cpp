@@ -1,6 +1,38 @@
 #include "CAParse.h"
+#include <string>
 
-void CAListener::enterDefinition(CAsyntaxParser::DefinitionContext *ctx){
+std::unordered_map<std::string,std::string> CAListener::states;
+std::set<int> CAListener::used_nums;
+
+int CAListener::minUnusedNum(){
+	int num=0;
+	for(auto i : used_nums){
+		if(i==num){
+			num++;
+		}else if(i>num){
+			return num;
+		}
+	}
+	return num;
+}
+
+void CAListener::grabStateInts(CAsyntaxParser::DefinitionContext *ctx){
+	if(ctx->INTEGER()){
+		int i = std::stoi(ctx->INTEGER()->getText());
+	    auto it = used_nums.find(i);
+		if(it!=used_nums.end()){
+			throw std::invalid_argument("used same integer for multiple states");
+		}else{
+			used_nums.insert(i);
+			states[ctx->stateflag()->getText()]=ctx->INTEGER()->getText();
+		}
+	}else if(!(ctx->color())){
+		grabStateInts(ctx->definition(0));
+		grabStateInts(ctx->definition(1));
+	}
+}
+
+void CAListener::exitDefinition(CAsyntaxParser::DefinitionContext *ctx){
 	if(ctx->color()){
 		std::string col;
 		if(ctx->color()->HEX()){
@@ -16,7 +48,7 @@ void CAListener::enterDefinition(CAsyntaxParser::DefinitionContext *ctx){
 			col=vecbuilder.str();
 		}
 
-		std::string flag = ctx->stateflag()->getText().substr(1);
+		std::string flag = stateToStr(ctx->stateflag());
 		fragmentShader << "\t\tcase "<<flag<<": FragColor = "<<col<<";break;\n";
 	}
 }
@@ -203,7 +235,7 @@ std::string CAListener::valToStr(CAsyntaxParser::ValContext* ctx,bool *randseen)
 		} if(ctx->neighborhood()->getText()=="nv"){
 			nbuilder << "neumann";
 		}
-		nbuilder << "(" << (ctx->state()->getText()).substr(1) << ",pixel_coords)";
+		nbuilder << "(" << stateToStr(ctx->state()->stateflag()) << ",pixel_coords)";
 		return nbuilder.str();
 	} else {
 		if(!*randseen){
@@ -220,7 +252,18 @@ std::string CAListener::NumToString(CAsyntaxParser::NumberContext* ctx){
 		return ctx->getText();
 	}else{
 		return ctx->getText()+"f";
+	}
+}
 
+std::string CAListener::stateToStr(CAsyntaxParser::StateflagContext* ctx){
+	auto found = states.find(ctx->getText());
+	if(found == states.end()){
+		int n = minUnusedNum();
+		used_nums.insert(n);
+		states[ctx->getText()] = std::to_string(n);
+		return states[ctx->getText()];
+	}else{
+		return found->second;
 	}
 }
 
@@ -277,12 +320,12 @@ std::string CAListener::TransToStr(CAsyntaxParser::TransitionContext* ctx,bool* 
 	if(ctx->state()){
 		if(ctx->cond()){
 			if(ctx->transition()){
-				return CondToBool(ctx->cond(),randseen) + " ? " + (ctx->state()->getText()).substr(1) + " : " + TransToStr(ctx->transition(),randseen);
+				return CondToBool(ctx->cond(),randseen) + " ? " + stateToStr(ctx->state()->stateflag()) + " : " + TransToStr(ctx->transition(),randseen);
 			}else{
-				return CondToBool(ctx->cond(),randseen) + " ? " + (ctx->state()->getText()).substr(1) + " : v";
+				return CondToBool(ctx->cond(),randseen) + " ? " + stateToStr(ctx->state()->stateflag()) + " : v";
 			}
 		}else{
-			return (ctx->state()->getText()).substr(1);
+			return stateToStr(ctx->state()->stateflag());
 		}
 	}else{
 		return "(" + TransToStr(ctx->transition(),randseen) + ")";
@@ -290,10 +333,11 @@ std::string CAListener::TransToStr(CAsyntaxParser::TransitionContext* ctx,bool* 
 }
 
 int CAListener::stateflagToInt(CAsyntaxParser::StateflagContext* ctx){
-	return std::stoi(ctx->getText().substr(1));
+	return std::stoi(stateToStr(ctx));
 }
 
 void CAListener::TopLawToShader(CAsyntaxParser::LawContext* ctx){
+
 	std::stack<CAsyntaxParser::LawContext*> laws;
 	std::priority_queue<
 		CAsyntaxParser::LawContext*,
@@ -311,16 +355,16 @@ void CAListener::TopLawToShader(CAsyntaxParser::LawContext* ctx){
 		}
 	}
 
-	std::string previousstate=law_que.top()->stateflag()->getText().substr(1);
+	std::string previousstate=stateToStr(law_que.top()->stateflag());
 	computeShader<< "\tswitch(r){\n"
 		"\t\tcase " << previousstate <<":\n";
 	bool randseen=false;
 	while(not law_que.empty()){
 		CAsyntaxParser::LawContext* Lawleaf=law_que.top();
 		law_que.pop();
-		if(previousstate!=Lawleaf->stateflag()->getText().substr(1)){
+		if(previousstate!=stateToStr(Lawleaf->stateflag())){
 			randseen=false;
-			previousstate = Lawleaf->stateflag()->getText().substr(1);
+			previousstate =stateToStr(Lawleaf->stateflag());
 			computeShader<< "\t\t\tbreak;\n\t\tcase " << previousstate << ":\n";
 		}
 		computeShader<< "\t\t\tv = " << TransToStr(Lawleaf->transition(),&randseen) << ";\n";
@@ -328,6 +372,9 @@ void CAListener::TopLawToShader(CAsyntaxParser::LawContext* ctx){
 	computeShader<< "\t\t\tbreak;\n\t}";
 }
 
+void CAListener::enterProg(CAsyntaxParser::ProgContext *ctx){
+	grabStateInts(ctx->definition());
+}
 void CAListener::exitProg(CAsyntaxParser::ProgContext *ctx){
 	TopLawToShader(ctx->law());
 }
