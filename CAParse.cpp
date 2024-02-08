@@ -373,6 +373,10 @@ void CAListener::TopLawToShader(CAsyntaxParser::LawContext* ctx){
 }
 
 void CAListener::enterProg(CAsyntaxParser::ProgContext *ctx){
+	states.clear();
+	used_nums.clear();
+	fragmentShader.clear();
+	computeShader.clear();
 	grabStateInts(ctx->definition());
 }
 void CAListener::exitProg(CAsyntaxParser::ProgContext *ctx){

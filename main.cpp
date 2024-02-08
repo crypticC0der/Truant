@@ -38,7 +38,6 @@ uint indices[] =
 
 
 void errorHandle(){
-	std::cout << "erroring" << std::endl;
 	GLenum error;
 	while ((error = glGetError()) != GL_NO_ERROR) {
 		// Handle or log the error
@@ -224,6 +223,19 @@ void key_callback(GLFWwindow* window, int key, int scancode,int action,int mods)
 	}
 }
 
+void decrementData(float* data){
+	auto it = CAListener::used_nums.find((int)(*data));
+	if(it!=CAListener::used_nums.end()){
+		if(it!=CAListener::used_nums.begin()){
+			*data = (float)(*std::prev(it));
+		}else{
+			*data = (float)(*std::prev(CAListener::used_nums.end()));
+		}
+	}else{
+		*data = (float)(*CAListener::used_nums.end());
+	}
+}
+
 void incrementData(float* data){
 	auto it = CAListener::used_nums.find((int)(*data));
 	if(it!=CAListener::used_nums.end()){
@@ -239,11 +251,17 @@ void incrementData(float* data){
 }
 
 int px{-1},py{-1};
-int mousedown=GLFW_RELEASE;
+std::list<int> mousePress;
 float *tex_data = new float[4*SCREEN_WIDTH*SCREEN_HEIGHT];
+
 void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
-	if(button==GLFW_MOUSE_BUTTON_LEFT){
-		mousedown=action;
+	if(action==GLFW_PRESS){
+		mousePress.push_back(button);
+	}else if(action==GLFW_RELEASE){
+		mousePress.remove(button);
+	}
+
+	if(button==GLFW_MOUSE_BUTTON_LEFT || button==GLFW_MOUSE_BUTTON_RIGHT){
 		double mpos[] = {0,0};
 		glfwGetCursorPos(window, mpos, (mpos+1));
 		int x{(int)mpos[0]},y{(int)mpos[1]};
@@ -258,7 +276,6 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 		y = y% SCREEN_HEIGHT;
 
 		if(px!=x || py!=y){
-			std::cout << "pressed left at x: " <<x << ", y: " <<y << std::endl;
 			px=x;py=y;
 			if((frame%2)==1){
 				glBindTexture(GL_TEXTURE_2D,screenTex);
@@ -266,25 +283,38 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 				glBindTexture(GL_TEXTURE_2D,inputTex);
 			}
 			if(action==GLFW_PRESS || !paused){
-				std::cout << "new" <<std::endl;
 				tex_data = new float[4*SCREEN_WIDTH*SCREEN_HEIGHT];
 				glGetTexImage(GL_TEXTURE_2D , 0, GL_RGBA, GL_FLOAT, tex_data);
 			}
-			incrementData(tex_data + 4*(SCREEN_WIDTH*y + x));
+			switch (button) {
+				case GLFW_MOUSE_BUTTON_LEFT:
+					incrementData(tex_data + 4*(SCREEN_WIDTH*y + x));
+					break;
+				case GLFW_MOUSE_BUTTON_RIGHT:
+					decrementData(tex_data + 4*(SCREEN_WIDTH*y + x));
+					break;
+				default:
+					*(tex_data + 4*(SCREEN_WIDTH*y + x))=0;
+					break;
+			}
 			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
 							GL_RGBA, GL_FLOAT, tex_data);
 		}
-		if((action==GLFW_RELEASE || !paused) && tex_data){
-			std::cout << "free" <<std::endl;
+		if((mousePress.empty() || !paused) && tex_data){
 			free(tex_data);
 			tex_data=nullptr;
 		}
-		if(action==GLFW_RELEASE){
+		if(mousePress.empty()){
 			px=-1;py=-1;
 		}
 	}
 }
 
+void updateHeldMouse(GLFWwindow* window){
+	for(auto key : mousePress){
+		mouse_button_callback(window,key,GLFW_REPEAT,0);
+	}
+}
 
 int main(int argc,char **argv)
 {
@@ -450,9 +480,6 @@ int main(int argc,char **argv)
 		shaders.set2f("mouse",mpos,false);
 		shaders.set2f("resolution",res,false);
 
-		if(mousedown!=GLFW_RELEASE){
-			mouse_button_callback(window, GLFW_MOUSE_BUTTON_LEFT, GLFW_REPEAT, 0);
-		}
 
 		if(!paused){
 			if ((frame%2)==0){
@@ -476,6 +503,7 @@ int main(int argc,char **argv)
 		}
 
 		updateHeldKeys();
+		updateHeldMouse(window);
 		auto np = std::chrono::high_resolution_clock::now();
 		dtime= std::chrono::duration_cast<std::chrono::nanoseconds>
 			(np-prev).count()/(1e9);
