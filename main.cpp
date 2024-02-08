@@ -1,41 +1,5 @@
-#include <algorithm>
-#include <bits/chrono.h>
-#include <cstdio>
-#include <fstream>
-#include <iostream>
-#include <GL/glew.h>
+#include "main.h"
 #include <GLFW/glfw3.h>
-#include <cmath>
-#include <cstdlib>
-#include "shader.h"
-#include "CAParse.h"
-#include <list>
-#include <png.h>
-#include <pngconf.h>
-#include <sstream>
-
-const unsigned int SCREEN_WIDTH = 1920;
-const unsigned int SCREEN_HEIGHT = 1080;
-
-const unsigned short OPENGL_MAJOR_VERSION = 4;
-const unsigned short OPENGL_MINOR_VERSION = 6;
-
-bool vSync = false;
-
-float vertices[] =
-{
-	-1.0f, -1.0f , 0.0f, 0.0f, 0.0f,
-	-1.0f,  1.0f , 0.0f, 0.0f, 1.0f,
-	 1.0f,  1.0f , 0.0f, 1.0f, 1.0f,
-	 1.0f, -1.0f , 0.0f, 1.0f, 0.0f,
-};
-
-uint indices[] =
-{
-	0, 2, 1,
-	0, 3, 2
-};
-
 
 void errorHandle(){
 	GLenum error;
@@ -57,9 +21,6 @@ void errorHandle(){
 
 }
 
-png_struct* png_ptr;
-png_info* info_ptr;
-int bit_depth, color_type;
 int pnginit(char* file){
 	FILE *fp  = fopen(file,"rb");
 	if(!fp){
@@ -156,71 +117,12 @@ unsigned char* read_image(int *Channels,unsigned long *RowBytes){
 	return image_data;
 }
 
-
 void readpng_cleanup() {
     if (png_ptr && info_ptr) {
         png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
         png_ptr = NULL;
         info_ptr = NULL;
     }
-}
-
-int frame;
-float dtime;
-uint inputTex,screenTex;
-bool paused=false;
-bool fps=false;
-float camera[3]{0.0f,0.0f,4};
-float spdMul=0.2f;
-std::list<int> keysHeld;
-
-void updateHeldKeys(){
-	float spd = spdMul*dtime/sqrt(camera[2]);
-	for(auto key : keysHeld){
-		switch(key){
-			//up down
-			case GLFW_KEY_W:
-				camera[1]+=spd*1.7f;
-				break;
-			case GLFW_KEY_S:
-				camera[1]-=spd*1.7f;
-				break;
-			//left right
-			case GLFW_KEY_A:
-				camera[0]-=spd;
-				break;
-			case GLFW_KEY_D:
-				camera[0]+=spd;
-				break;
-			//zoom
-			case GLFW_KEY_Q:
-				camera[2]-=camera[2]*dtime;
-				break;
-			case GLFW_KEY_E:
-				camera[2]+=camera[2]*dtime;
-				break;
-			case GLFW_KEY_O:
-				spdMul-=spdMul*dtime;
-				break;
-			case GLFW_KEY_P:
-				spdMul+=spdMul*dtime;
-				break;
-		}
-	}
-	camera[2] = std::max(camera[2],1.0f);
-}
-
-void key_callback(GLFWwindow* window, int key, int scancode,int action,int mods){
-	if(key==GLFW_KEY_SPACE && action==GLFW_PRESS){
-		paused=!paused;
-	}else if(key==GLFW_KEY_F && action==GLFW_PRESS){
-		fps=!fps;
-	}
-	if(action==GLFW_PRESS){
-		keysHeld.push_back(key);
-	}else if(action==GLFW_RELEASE){
-		keysHeld.remove(key);
-	}
 }
 
 void decrementData(float* data){
@@ -250,9 +152,53 @@ void incrementData(float* data){
 	}
 }
 
-int px{-1},py{-1};
-std::list<int> mousePress;
-float *tex_data = new float[4*SCREEN_WIDTH*SCREEN_HEIGHT];
+void updateHeldKeys(){
+	float spd = spdMul*dtime/sqrt(camera[2]);
+	for(auto key : keysHeld){
+		switch(key){
+			//up down
+			case GLFW_KEY_W:
+			case GLFW_KEY_UP:
+				camera[1]+=spd*1.7f;
+				break;
+			case GLFW_KEY_S:
+			case GLFW_KEY_DOWN:
+				camera[1]-=spd*1.7f;
+				break;
+			//left right
+			case GLFW_KEY_A:
+			case GLFW_KEY_LEFT:
+				camera[0]-=spd;
+				break;
+			case GLFW_KEY_D:
+			case GLFW_KEY_RIGHT:
+				camera[0]+=spd;
+				break;
+			//zoom
+			case GLFW_KEY_MINUS:
+			case GLFW_KEY_Q:
+				camera[2]-=camera[2]*dtime;
+				break;
+			case GLFW_KEY_EQUAL:
+			case GLFW_KEY_E:
+				camera[2]+=camera[2]*dtime;
+				break;
+			case GLFW_KEY_O:
+				spdMul-=spdMul*dtime;
+				break;
+			case GLFW_KEY_P:
+				spdMul+=spdMul*dtime;
+				break;
+		}
+	}
+	camera[2] = std::max(camera[2],1.0f);
+}
+
+void updateHeldMouse(GLFWwindow* window){
+	for(auto key : mousePress){
+		mouse_button_callback(window,key,GLFW_REPEAT,0);
+	}
+}
 
 void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 	if(action==GLFW_PRESS){
@@ -310,17 +256,35 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 	}
 }
 
-void updateHeldMouse(GLFWwindow* window){
-	for(auto key : mousePress){
-		mouse_button_callback(window,key,GLFW_REPEAT,0);
+void key_callback(GLFWwindow* window, int key, int scancode,int action,int mods){
+	if(action==GLFW_PRESS){
+		switch (key){
+			case GLFW_KEY_F:
+				fps=!fps;
+				break;
+			case GLFW_KEY_SPACE:
+			case GLFW_KEY_ESCAPE:
+				paused=!paused;
+				break;
+			case GLFW_KEY_V:
+				vSync=!vSync;
+				glfwSwapInterval(vSync);
+				break;
+			case GLFW_KEY_U:
+				if(shaders->Update(caFile)){
+					std::cout << "reloaded file" << std::endl;
+				}else{
+					std::cout << "file unchanged, reload unneeded" << std::endl;
+				}
+				break;
+		}
+		keysHeld.push_back(key);
+	}else if(action==GLFW_RELEASE){
+		keysHeld.remove(key);
 	}
 }
 
-int main(int argc,char **argv)
-{
-
-	char* imageFile;
-	char* caFile;
+int main(int argc,char **argv) {
 	if(argc>=3){
 		caFile = argv[2];
 	}else{
@@ -444,7 +408,7 @@ int main(int argc,char **argv)
 	//sgader compilation
 	errorHandle();
 	// ShaderSet shaders = ShaderSet("shaders/compute.glsl","shaders/firef.glsl");
-	ShaderSet shaders = ShaderSet(caFile);
+	shaders = new ShaderSet(caFile);
 	errorHandle();
 
 
@@ -463,10 +427,6 @@ int main(int argc,char **argv)
 	while (!glfwWindowShouldClose(window))
 	{
 		glfwGetCursorPos(window, mpos, (mpos+1));
-		if(mpos[0]>0 && mpos[0]<200){
-			shaders.Update(caFile);
-			// shaders.Update("shaders/firec.glsl","shaders/firef.glsl");
-		}
 
 		auto t1 = std::chrono::high_resolution_clock::now();
 		t= std::chrono::duration_cast<std::chrono::nanoseconds>
@@ -475,10 +435,10 @@ int main(int argc,char **argv)
 		// std::cout << mpos[0] << ", "<<mpos[1]<<std::endl;
 
 
-		shaders.useCompute();
-		shaders.set1f("time",t,false);
-		shaders.set2f("mouse",mpos,false);
-		shaders.set2f("resolution",res,false);
+		shaders->useCompute();
+		shaders->set1f("time",t,false);
+		shaders->set2f("mouse",mpos,false);
+		shaders->set2f("resolution",res,false);
 
 
 		if(!paused){
@@ -522,9 +482,9 @@ int main(int argc,char **argv)
 		// int size[] = {0,0};
 		// glfwGetWindowSize(window, size, size+1);
 
-		shaders.useScreen();
-		shaders.set1i("screen", 0,true);
-		shaders.set3f("camera", camera ,true);
+		shaders->useScreen();
+		shaders->set1i("screen", 0,true);
+		shaders->set3f("camera", camera ,true);
 		// shaders.set2i("size", size,true);
 		glBindVertexArray(VAO);
 		glDrawElements(GL_TRIANGLES, sizeof(indices) / sizeof(indices[0]),
@@ -537,6 +497,5 @@ int main(int argc,char **argv)
 
 	glfwDestroyWindow(window);
 	glfwTerminate();
+	free(shaders);
 }
-
-

@@ -129,6 +129,7 @@ std::string CAListener::genBadComputeShader(){
 	"\n\timageStore(new, pixel_coords, vec4(v));\n"
 	"}\n";
 }
+
 std::string CAListener::genComputeShader(){
 	return
 	"#version 460 core\n"
