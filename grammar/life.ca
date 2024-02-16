@@ -1,5 +1,5 @@
-let s0:ground, #000000;
-let s1:tree, #ffffff;
+let dead, #000000;
+let alive, #ffffff;
 
-s1 -> s0 if not (nm.s1 = 3 | nm.s1 = 2);
-s0 -> s1 if nm.s1 = 3;
+alive -> dead if not (nm.alive = 3 | nm.alive = 2);
+dead -> alive if nm.alive = 3;

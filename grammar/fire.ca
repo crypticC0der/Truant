@@ -2,7 +2,7 @@ let ground, #201000;
 let tree:0, #00ff00;
 let fire, #ff0000;
 
-ground -> tree if rand<0.00;
-tree -> fire if rand<0.0000;
+ground -> tree if rand<0.01;
+tree -> fire if rand<0.0001;
 tree -> fire if nm.fire >0;
 fire -> ground;

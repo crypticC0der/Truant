@@ -1,7 +1,7 @@
-let s0:ground, #000000;
-let s1:on, #ffffff;
-let s2:dying, #888888;
+let ground, #000000;
+let on, #ffffff;
+let dying, #888888;
 
-s0 -> s1 if (nm.s1 = 2);
-s1 -> s2;
-s2 -> s0;
+ground -> on if (nm.on= 2);
+on -> dying;
+dying -> ground;

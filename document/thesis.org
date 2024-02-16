@@ -1,0 +1,28 @@
+#+title: Optimization of Cellular Automata of a General Syntax
+#+author: MJ Ponsonby
+
+* introduction
+* technical background
+** cellular automaton
+** compute shaders
+* the project
+** functional
+** non-functional
+* overview of the design
+** runtime
+** updates of the automaton
+** proposed general syntax
+*** definition
+*** reasoning
+*** capabilites
+* implementation
+** parser
+** loader
+** shader dispatch
+** optimizations
+*** power of parrellisation
+*** the gpu
+*** neighbor loading
+* evaluation
+* conclusions
+** further work
