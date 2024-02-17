@@ -1,4 +1,6 @@
 #include "main.h"
+#include <GLFW/glfw3.h>
+#include <unistd.h>
 
 void errorHandle(){
 	GLenum error;
@@ -48,6 +50,9 @@ void incrementData(float* data){
 }
 
 void updateHeldKeys(){
+	if(inputtingText){
+		return;
+	}
 	float spd = spdMul*dtime/sqrt(camera[2]);
 	for(auto key : keysHeld){
 		switch(key){
@@ -151,32 +156,94 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 	}
 }
 
+void UpdateShader(bool hard){
+	if(hard){
+		shaders->HardUpdate(caFile);
+		std::cout << "reloaded file" << std::endl;
+	}else{
+		if(shaders->Update(caFile)){
+			std::cout << "reloaded file" << std::endl;
+		}else{
+			std::cout << "file unchanged, reload unneeded" << std::endl;
+		}
+	}
+
+}
+
+void HandleKeyDown(GLFWwindow* window, int key, int scancode,int action,int mods){
+	switch (key){
+		case GLFW_KEY_F:
+			fps=!fps;
+			break;
+		case GLFW_KEY_SPACE:
+		case GLFW_KEY_ESCAPE:
+			paused=!paused;
+			break;
+		case GLFW_KEY_V:
+			vSync=!vSync;
+			glfwSwapInterval(vSync);
+			break;
+		case GLFW_KEY_R:
+			tex_data = new float[4*SCREEN_WIDTH*SCREEN_HEIGHT];
+			for(int i=0;i<4*SCREEN_WIDTH*SCREEN_HEIGHT;i++){
+				tex_data[i]=0;
+			}
+			if ((frame%2)==0){
+				glBindTexture(GL_TEXTURE_2D, inputTex);
+			}else{
+				glBindTexture(GL_TEXTURE_2D, screenTex);
+			}
+			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
+							GL_RGBA, GL_FLOAT, tex_data);
+			free(tex_data);
+			tex_data=nullptr;
+			std::cout << "values randomized (i think)" <<std::endl;
+			break;
+		case GLFW_KEY_U:
+			UpdateShader(mods==GLFW_MOD_SHIFT);
+			break;
+		case GLFW_KEY_ENTER:
+			if(inputtingText){
+				HandleTextInput(currentInput);
+				currentInput="";
+			}
+			inputtingText=!inputtingText;
+			break;
+		case GLFW_KEY_BACKSPACE:
+			if(!currentInput.empty()){
+				currentInput.erase(currentInput.length()-1);
+			}
+			std::cout << "inputting Text: " <<currentInput << std::endl;
+			break;
+		case GLFW_KEY_PERIOD:
+			singleStep=true;
+			break;
+	}
+}
+
+void HandleTextInput(std::string input){
+	std::string mode = input.substr(0,3);
+	std::string text = input.substr(4);
+	if(mode=="caf"){
+		std::cout << "reading automaton from " << text << " attempt" <<std::endl;
+		strcpy(caFile,text.c_str());
+		UpdateShader(true);
+	}else{
+		std::cout << "query word " << mode << " not understood" <<std::endl;
+	}
+}
+
+void char_callback(GLFWwindow* window,unsigned int character){
+	if(inputtingText){
+		currentInput+=(char)(character);
+		std::cout << "inputting Text: " <<currentInput << std::endl;
+	}
+}
+
 void key_callback(GLFWwindow* window, int key, int scancode,int action,int mods){
 	if(action==GLFW_PRESS){
-		switch (key){
-			case GLFW_KEY_F:
-				fps=!fps;
-				break;
-			case GLFW_KEY_SPACE:
-			case GLFW_KEY_ESCAPE:
-				paused=!paused;
-				break;
-			case GLFW_KEY_V:
-				vSync=!vSync;
-				glfwSwapInterval(vSync);
-				break;
-			case GLFW_KEY_U:
-				if(mods==GLFW_MOD_SHIFT){
-					shaders->HardUpdate(caFile);
-					std::cout << "reloaded file" << std::endl;
-				}else{
-					if(shaders->Update(caFile)){
-						std::cout << "reloaded file" << std::endl;
-					}else{
-						std::cout << "file unchanged, reload unneeded" << std::endl;
-					}
-				}
-				break;
+		if(!inputtingText || key==GLFW_KEY_ENTER || key==GLFW_KEY_BACKSPACE){
+			HandleKeyDown(window, key, scancode, action, mods);
 		}
 		keysHeld.push_back(key);
 	}else if(action==GLFW_RELEASE){
@@ -317,6 +384,7 @@ int main(int argc,char **argv) {
 
 	glfwSetKeyCallback(window, key_callback);
 	glfwSetMouseButtonCallback(window,mouse_button_callback);
+	glfwSetCharCallback(window, char_callback);
 
 	float res[2] = {SCREEN_WIDTH,SCREEN_HEIGHT};
 	double mpos[] = {0,0};
@@ -341,7 +409,7 @@ int main(int argc,char **argv) {
 		shaders->set2f("resolution",res,false);
 
 
-		if(!paused){
+		if(!paused || singleStep){
 			if ((frame%2)==0){
 				glBindImageTexture(0, inputTex, 0,
 								GL_FALSE, 0, GL_READ_ONLY, GL_RGBA32F);
@@ -354,14 +422,17 @@ int main(int argc,char **argv) {
 								GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
 			}
 
+			frame++;
 			glDispatchCompute(
-				std::ceil(SCREEN_WIDTH / 32),
+				std::ceil(SCREEN_WIDTH / 30),
 				std::ceil(SCREEN_HEIGHT / 30),
 				1);
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
-			frame++;
 		}
 
+		singleStep=false;
+
+		glfwPollEvents();
 		updateHeldKeys();
 		updateHeldMouse(window);
 		auto np = std::chrono::high_resolution_clock::now();
@@ -383,7 +454,12 @@ int main(int argc,char **argv) {
 		// glfwGetWindowSize(window, size, size+1);
 
 		shaders->useScreen();
-		shaders->set1i("screen", 0,true);
+		if((frame%2)==1){
+			glBindTexture(GL_TEXTURE_2D,screenTex);
+		}else{
+			glBindTexture(GL_TEXTURE_2D,inputTex);
+		}
+		shaders->set1i("screen", 0 ,true);
 		shaders->set3f("camera", camera ,true);
 		// shaders.set2i("size", size,true);
 		glBindVertexArray(VAO);
@@ -391,7 +467,6 @@ int main(int argc,char **argv) {
 					   GL_UNSIGNED_INT, 0);
 
 		glfwSwapBuffers(window);
-		glfwPollEvents();
 	}
 
 

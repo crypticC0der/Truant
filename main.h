@@ -14,6 +14,7 @@
 #include "globals.h"
 #include <list>
 #include <sstream>
+#include <cstring>
 
 bool vSync = true;
 ShaderSet* shaders;
@@ -41,6 +42,7 @@ char* caFile;
 int frame;
 float dtime;
 bool paused=false;
+bool singleStep=false;
 bool fps=false;
 float camera[3]{0.0f,0.0f,4};
 float spdMul=0.2f;
@@ -49,11 +51,17 @@ int px{-1},py{-1};
 std::list<int> keysHeld;
 std::list<int> mousePress;
 
+std::string currentInput;
+bool inputtingText=false;
 
 void errorHandle();
 
+void HandleKeyDown(GLFWwindow* window, int key, int scancode,int action,int mods);
+void HandleTextInput(std::string str);
+void UpdateShader(bool hard);
 void updateHeldKeys();
 void key_callback(GLFWwindow* window, int key, int scancode,int action,int mods);
+void char_callback(GLFWwindow* window,unsigned int character);
 void decrementData(float* data);
 void incrementData(float* data);
 
