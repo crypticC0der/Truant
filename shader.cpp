@@ -1,28 +1,10 @@
 #include "shader.h"
+#include "globals.h"
+#include <stdexcept>
 
 Shader ScreenFromPath(const char* vertexPath,const char* fragmentPath){
-	std::string vertexCode;
-	std::string fragmentCode;
-	std::ifstream vShaderFile;
-	std::ifstream fShaderFile;
-	fShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-	vShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-	try{
-		vShaderFile.open(vertexPath);
-		fShaderFile.open(fragmentPath);
-		std::stringstream vShaderStream,fShaderStream;
-
-		vShaderStream << vShaderFile.rdbuf();
-		fShaderStream << fShaderFile.rdbuf();
-
-		vShaderFile.close();
-		fShaderFile.close();
-
-		vertexCode = vShaderStream.str();
-		fragmentCode = fShaderStream.str();
-	}catch(std::ifstream::failure e){
-		std::cout << "ERR"<<std::endl;
-	}
+	std::string vertexCode=readFile(vertexPath);
+	std::string fragmentCode=readFile(fragmentPath);
 	return Shader(vertexCode,fragmentCode);
 }
 
@@ -67,22 +49,7 @@ Shader::Shader(std::string vertexCode,std::string fragmentCode){
 }
 
 Shader ComputeFromPath(const char* computePath){
-	std::string computeCode;
-	std::ifstream cShaderFile;
-	cShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-	try{
-		cShaderFile.open(computePath);
-		std::stringstream cShaderStream;
-
-		cShaderStream << cShaderFile.rdbuf();
-
-		cShaderFile.close();
-
-		computeCode = cShaderStream.str();
-	}catch(std::ifstream::failure e){
-		std::cout << "ERR"<<std::endl;
-	}
-	return Shader(computeCode);
+	return Shader(readFile(computePath));
 }
 
 Shader::Shader(std::string computeCode){
@@ -197,7 +164,6 @@ void ShaderSet::set3f(const std::string &name,double* value,bool screen) const{
 	}
 }
 
-
 void ShaderSet::set2f(const std::string &name,float* value,bool screen) const{
 	if(screen){
 		screenShader->set2f(name,value);
@@ -218,97 +184,79 @@ void ShaderSet::useScreen(){screenShader->use();}
 void ShaderSet::useCompute(){computeShader->use();}
 
 ShaderSet::ShaderSet(const char* caPath){
-	std::string caCode;
-	std::ifstream caFile;
-	caFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-	try{
-		caFile.open(caPath);
-		std::stringstream caStream;
-
-		caStream << caFile.rdbuf();
-
-		caFile.close();
-
-		caCode = caStream.str();
-	}catch(std::ifstream::failure e){
-		std::cout << "ERR"<<std::endl;
-	}
-
+	std::string caCode = readFile(caPath);
 	caHash = caHasher(caCode);
-	std::tuple<std::string,std::string> shaderCode = navigateTree(caCode);
-	std::string fragCode = std::get<0>(shaderCode);
-	std::string computeCode = std::get<1>(shaderCode);
-	screenShader = new Shader(vertCode,fragCode);
-	computeShader = new Shader(computeCode);
+	try{
+		std::tuple<std::string,std::string> shaderCode = navigateTree(caCode);
+		std::string fragCode = std::get<0>(shaderCode);
+		std::string computeCode = std::get<1>(shaderCode);
+		screenShader = new Shader(vertCode(),fragCode);
+		computeShader = new Shader(computeCode);
+	}catch(std::runtime_error e){
+		std::cout << "failed to generate shaders" << std::endl;
+		std::cout << "using null shaders" << std::endl;
+		screenShader = new Shader(vertCode(),mix(fragCode(),""));
+		computeShader = new Shader(mix(computeCode(),""));
+	}
 }
 
 bool ShaderSet::Update(const char* caPath){
-	std::string caCode;
-	std::ifstream caFile;
-	caFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-	try{
-		caFile.open(caPath);
-		std::stringstream caStream;
-
-		caStream << caFile.rdbuf();
-
-		caFile.close();
-
-		caCode = caStream.str();
-	}catch(std::ifstream::failure e){
-		std::cout << "ERR"<<std::endl;
-	}
-
+	std::string caCode = readFile(caPath);
 	size_t newHash = caHasher(caCode);
 	if(newHash == caHash){
 		return false;
 	}else{
 		caHash=newHash;
+		try{
+			std::tuple<std::string,std::string> shaderCode = navigateTree(caCode);
+			std::string fragCode = std::get<0>(shaderCode);
+			std::string computeCode = std::get<1>(shaderCode);
+			delete screenShader;
+			delete computeShader;
+			screenShader = new Shader(vertCode(),fragCode);
+			computeShader = new Shader(computeCode);
+		}catch(std::runtime_error e){
+			std::cout << "failed to generate shaders" << std::endl;
+			if(!screenShader || !computeShader){
+				screenShader = new Shader(vertCode(),mix(fragCode(),""));
+				computeShader = new Shader(mix(computeCode(),""));
+				std::cout << "using null shaders" << std::endl;
+			}else{
+				std::cout << "not updating shaders" << std::endl;
+			}
+		}
+		return true;
+	}
+}
+
+void ShaderSet::HardUpdate(const char* caPath){
+	std::string caCode = readFile(caPath);
+	size_t newHash = caHasher(caCode);
+	caHash=newHash;
+	try{
 		std::tuple<std::string,std::string> shaderCode = navigateTree(caCode);
 		std::string fragCode = std::get<0>(shaderCode);
 		std::string computeCode = std::get<1>(shaderCode);
 		delete screenShader;
 		delete computeShader;
-		screenShader = new Shader(vertCode,fragCode);
+		screenShader = new Shader(vertCode(),fragCode);
 		computeShader = new Shader(computeCode);
-		return true;
+	}catch(std::runtime_error e){
+		std::cout << "failed to generate shaders" << std::endl;
+		if(!screenShader || !computeShader){
+			screenShader = new Shader(vertCode(),mix(fragCode(),""));
+			computeShader = new Shader(mix(computeCode(),""));
+			std::cout << "using null shaders" << std::endl;
+		}else{
+			std::cout << "not updating shaders" << std::endl;
+		}
 	}
 }
 
+
 bool ShaderSet::Update(const char* cPath,const char* fragPath){
-
-	std::string computeCode;
-	std::ifstream cShaderFile;
-	cShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-	try{
-		cShaderFile.open(cPath);
-		std::stringstream cShaderStream;
-
-		cShaderStream << cShaderFile.rdbuf();
-
-		cShaderFile.close();
-
-		computeCode = cShaderStream.str();
-	}catch(std::ifstream::failure e){
-		std::cout << "comp ERR"<<std::endl;
-	}
-
-	std::string fragCode;
-	std::ifstream fShaderFile;
-	cShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-	try{
-		fShaderFile.open(fragPath);
-		std::stringstream fShaderStream;
-
-		fShaderStream << fShaderFile.rdbuf();
-
-		fShaderFile.close();
-
-		fragCode = fShaderStream.str();
-	}catch(std::ifstream::failure e){
-		std::cout << "frag ERR"<<std::endl;
-	}
-
+	std::string computeCode=readFile(cPath);
+	std::string fragCode=readFile(fragPath);
 
 	size_t newHash = caHasher(computeCode+fragCode);
 	if(newHash == caHash){
@@ -317,47 +265,29 @@ bool ShaderSet::Update(const char* cPath,const char* fragPath){
 		caHash=newHash;
 		delete screenShader;
 		delete computeShader;
-		screenShader = new Shader(vertCode,fragCode);
+		screenShader = new Shader(vertCode(),fragCode);
 		computeShader = new Shader(computeCode);
 		return true;
 	}
 }
 
 ShaderSet::ShaderSet(const char* cPath,const char* fragPath){
-
-	std::string computeCode;
-	std::ifstream cShaderFile;
-	cShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-	try{
-		cShaderFile.open(cPath);
-		std::stringstream cShaderStream;
-
-		cShaderStream << cShaderFile.rdbuf();
-
-		cShaderFile.close();
-
-		computeCode = cShaderStream.str();
-	}catch(std::ifstream::failure e){
-		std::cout << "comp ERR"<<std::endl;
-	}
-
-	std::string fragCode;
-	std::ifstream fShaderFile;
-	cShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-	try{
-		fShaderFile.open(fragPath);
-		std::stringstream fShaderStream;
-
-		fShaderStream << fShaderFile.rdbuf();
-
-		fShaderFile.close();
-
-		fragCode = fShaderStream.str();
-	}catch(std::ifstream::failure e){
-		std::cout << "frag ERR"<<std::endl;
-	}
+	std::string computeCode=readFile(cPath);
+	std::string fragCode=readFile(fragPath);
 
 	caHash = caHasher(computeCode+fragCode);
-	screenShader = new Shader(vertCode,fragCode);
+	screenShader = new Shader(vertCode(),fragCode);
 	computeShader = new Shader(computeCode);
+}
+
+std::string ShaderSet::vertCode(){
+	return readFile("shaders/vertex.glsl");
+}
+
+std::string ShaderSet::computeCode(){
+	return readFile("shaders/compute.glsl");
+}
+
+std::string ShaderSet::fragCode(){
+	return readFile("shaders/fragment.glsl");
 }

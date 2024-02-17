@@ -7,17 +7,15 @@ uniform vec2 mouse;
 uniform vec2 resolution;
 const int SCREEN_WIDTH = 1920;
 const int SCREEN_HEIGHT = 1080;
+const float GR=1.618033988749;
 
-const float p=0.01;
-const float f=0.001;
 int calls=0;
-
 float rand(vec2 co){
 	calls+=1;
-    return fract(sin(float(dot(co + calls,
-							 dvec2(sqrt(time/10)+7.274,
-								  78.233))))
-				 * (calls+64.236));
+    return fract(sin(dot(co.xy/vec2(1920,1080) +0.01,
+						 vec2(mod(GR*time,5)+7.274,
+							  78.233+sin(calls)) ))
+				 * (mod(GR*calls,10000)+43758.5453123));
 }
 
 int ReadFromImage(ivec2 coords){
@@ -25,48 +23,39 @@ int ReadFromImage(ivec2 coords){
 }
 
 float moore(int state,ivec2 coords){
-	float s=0;
-	int v=0;
-	for(int i=-1;i<2;i++){
+    float s=0;
+    int v=0;
+    for(int i=-1;i<2;i++){
 		for(int j=-1;j<2;j++){
 			if(i!=0 || j !=0){
-				v=ReadFromImage(coords+ivec2(i,j));
-				if (v==state) s+=1;
+                v=ReadFromImage(coords+ivec2(i,j));
+                if (v==state) s+=1;
 			}
 		}
-	}
+    }
+	return s;
+}
+
+float neumann(int state,ivec2 coords){
+    float s=0;
+    int v=0;
+    for(int i=-1;i<2;i+=2){
+		v=ReadFromImage(coords+ivec2(i,0));
+		if (v==state) s+=1;
+		v=ReadFromImage(coords+ivec2(0,i));
+		if (v==state) s+=1;
+    }
 	return s;
 }
 
 void main()
 {
 	ivec2 pixel_coords = ivec2(gl_GlobalInvocationID.xy);
-	vec4 pixel = imageLoad(previous, pixel_coords);
-
+	int r = int(imageLoad(previous, pixel_coords).r);
 	float randy = rand(pixel_coords);
-	int v=int(pixel.x);
-	switch(int(pixel.x)){
-		case 0:
-			v = randy<p ? 1 : v;
-			break;
-		case 1:
-			v = (randy < f) ? 2 : v;
-			v = moore(2,pixel_coords) > 0 ? 2 : v;
-			break;
-		case 2:
-			v=0;
-			break;
-	}
-	imageStore(new,pixel_coords,vec4(v));
 
-    // if(s==3){
-	// 	imageStore(new, pixel_coords, vec4(1,1,1,1));
-    // } else if (s!=2) {
-	// 	imageStore(new, pixel_coords, vec4(0,0,0,0));
-	// } else {
-	// 	imageStore(new, pixel_coords, pixel.rrrr);
-	// }
 
+	float v=r;
+	{}
+	imageStore(new, pixel_coords, vec4(v));
 }
-
-//TODO automate creation of

@@ -1,5 +1,6 @@
 #include "CAParse.h"
-#include <string>
+#include "globals.h"
+#include "shader.h"
 
 std::unordered_map<std::string,std::string> CAListener::states;
 std::set<int> CAListener::used_nums;
@@ -131,67 +132,7 @@ std::string CAListener::genBadComputeShader(){
 }
 
 std::string CAListener::genComputeShader(){
-	return
-	"#version 460 core\n"
-	"layout(local_size_x = 32, local_size_y = 30, local_size_z = 1) in;\n"
-	"layout(rgba32f, binding = 1) uniform image2D new;\n"
-	"layout(rgba32f, binding = 0) uniform image2D previous;\n"
-	"uniform float time;\n"
-	"uniform vec2 mouse;\n"
-	"uniform vec2 resolution;\n"
-	"const int SCREEN_WIDTH = 1920;\n"
-	"const int SCREEN_HEIGHT = 1080;\n"
-	"\n"
-	"int calls=0;\n"
-	"float rand(vec2 co){\n"
-	"	calls+=1;\n"
-	"    return fract(sin(float(dot(co + calls,\n"
-	"						 dvec2(sqrt(time/10)+7.274,\n"
-	"							  78.233) )))\n"
-	"				 * (calls+64.236));\n"
-	"}\n"
-	"\n"
-	"int ReadFromImage(ivec2 coords){\n"
-	"	return int(imageLoad(previous, ivec2(mod(coords,ivec2(SCREEN_WIDTH,SCREEN_HEIGHT)))).r);\n"
-	"}\n"
-	"\n"
-	"float moore(int state,ivec2 coords){\n"
-	"    float s=0;\n"
-	"    int v=0;\n"
-	"    for(int i=-1;i<2;i++){\n"
-	"		for(int j=-1;j<2;j++){\n"
-	"			if(i!=0 || j !=0){\n"
-	"                v=ReadFromImage(coords+ivec2(i,j));\n"
-	"                if (v==state) s+=1;\n"
-	"			}\n"
-	"		}\n"
-	"    }\n"
-	"	return s;\n"
-	"}\n"
-	"\n"
-	"float neumann(int state,ivec2 coords){\n"
-	"    float s=0;\n"
-	"    int v=0;\n"
-	"    for(int i=-1;i<2;i+=2){\n"
-	"		v=ReadFromImage(coords+ivec2(i,0));\n"
-	"		if (v==state) s+=1;\n"
-	"		v=ReadFromImage(coords+ivec2(0,i));\n"
-	"		if (v==state) s+=1;\n"
-	"    }\n"
-	"	return s;\n"
-	"}\n"
-	"\n"
-	"void main()\n"
-	"{\n"
-	"	ivec2 pixel_coords = ivec2(gl_GlobalInvocationID.xy);\n"
-	"	int r = int(imageLoad(previous, pixel_coords).r);\n"
-	"	float randy = rand(pixel_coords);\n"
-	"	\n"
-	"	\n"
-	"	float v=r;\n"
-		+ computeShader.str() +
-	"\n\timageStore(new, pixel_coords, vec4(v));\n"
-	"}\n";
+	return mix(ShaderSet::computeCode(),computeShader.str());
 }
 
 std::tuple<float, float, float> CAListener::hexToRGB(const std::string& hexCode) {
@@ -209,20 +150,7 @@ std::tuple<float, float, float> CAListener::hexToRGB(const std::string& hexCode)
 }
 
 std::string CAListener::genFragmentShader(){
-	return
-	"#version 460 core\n"
-	"out vec4 FragColor;\n"
-	"uniform sampler2D screen;\n"
-	"uniform vec3 camera;\n"
-	"uniform ivec2 size;\n"
-	"in vec2 UVs;\n"
-	"void main() {\n"
-	"	float r = texture(screen, ((UVs-0.5f)/camera.z + 0.5f) + camera.xy).x;\n"
-	"	switch(int(r)){\n"
-		+ fragmentShader.str() +
-	"		default: FragColor = vec4(0,0,0,1);break;\n"
-	"	}\n"
-	"}\n";
+	return mix(ShaderSet::fragCode(),fragmentShader.str());
 }
 
 
@@ -295,6 +223,14 @@ std::tuple<std::string,std::string> navigateTree(std::string caDefinition){
 
 	tokens.fill();
 	CAsyntaxParser parser(&tokens);
+
+	CAErrorListener errorListener;
+
+	lexer.removeErrorListeners();
+	parser.removeErrorListeners();
+	lexer.addErrorListener(&errorListener);
+	parser.addErrorListener(&errorListener);
+
 	CAsyntaxParser::ProgContext* tree = parser.prog();
 	CAListener listener;
 	antlr4::tree::ParseTreeWalker::DEFAULT.walk(&listener, tree);
@@ -302,19 +238,7 @@ std::tuple<std::string,std::string> navigateTree(std::string caDefinition){
 }
 
 std::tuple<std::string,std::string> readCAFromFile(std::string fname){
-	std::string caCode;
-	std::ifstream caFile;
-	caFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-	try{
-		caFile.open(fname);
-		std::stringstream caCodeStream;
-		caCodeStream << caFile.rdbuf();
-		caFile.close();
-		caCode = caCodeStream.str();
-	}catch(std::ifstream::failure e){
-		std::cout << "ERR" <<std::endl;
-	}
-	return navigateTree(caCode);
+	return navigateTree(readFile(fname));
 }
 
 std::string CAListener::TransToStr(CAsyntaxParser::TransitionContext* ctx,bool* randseen){
@@ -382,4 +306,14 @@ void CAListener::enterProg(CAsyntaxParser::ProgContext *ctx){
 }
 void CAListener::exitProg(CAsyntaxParser::ProgContext *ctx){
 	TopLawToShader(ctx->law());
+}
+
+void CAErrorListener::syntaxError(
+	antlr4::Recognizer* recognizer, antlr4::Token* offendingSymbol,
+	size_t line, size_t charPositionInLine, const std::string& msg
+	, std::exception_ptr e)
+{
+	std::cerr << "Syntax error at line " << line << ", position " <<
+		charPositionInLine << ": " << msg << std::endl;
+	throw std::runtime_error("Parsing stopped due to syntax error");
 }

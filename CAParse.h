@@ -1,5 +1,6 @@
 #ifndef CAPARSE_H_
 #define CAPARSE_H_
+
 #include <algorithm>
 #include <queue>
 #include <stack>
@@ -15,6 +16,14 @@
 #include "grammar/CAsyntaxLexer.h"
 #include "grammar/CAsyntaxParser.h"
 #include "grammar/CAsyntaxBaseListener.h"
+
+class CAErrorListener : public antlr4::BaseErrorListener {
+public:
+virtual void syntaxError(
+	antlr4::Recognizer* recognizer, antlr4::Token* offendingSymbol,
+	size_t line, size_t charPositionInLine, const std::string& msg
+	, std::exception_ptr e) override;
+};
 
 class CAListener : public CAsyntaxBaseListener{
 private:

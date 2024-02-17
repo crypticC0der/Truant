@@ -1,12 +1,13 @@
-#include<GL/glew.h>
+#ifndef SHADER_H_
+#define SHADER_H_
+
+#include <GL/glew.h>
 #include <cstddef>
-#include <fstream>
-#include <iostream>
-#include <sstream>
 #include <string>
 #include <tuple>
 #include <unordered_map>
 #include "CAParse.h"
+#include "globals.h"
 
 class Shader{
 	public:
@@ -30,21 +31,14 @@ class ShaderSet{
 		size_t caHash;
 		Shader *screenShader;
 		Shader *computeShader;
-		const std::string vertCode =
-			"#version 460 core\n"
-			"layout (location = 0) in vec3 pos;\n"
-			"layout (location = 1) in vec2 uvs;\n"
-			"out vec2 UVs;\n"
-			"\n"
-			"void main()\n"
-			"{\n"
-			"	gl_Position = vec4(pos.x, pos.y, pos.z, 1.0);\n"
-			"	UVs = uvs;\n"
-			"}";
+		static std::string vertCode();
 	public:
+		static std::string computeCode();
+		static std::string fragCode();
 		ShaderSet(const char* caPath);
 		ShaderSet(const char* cPath,const char* fPath);
 		bool Update(const char* caPath);
+		void HardUpdate(const char* caPath);
 		bool Update(const char* cPath,const char* fPath);
 		void useScreen();
 		void useCompute();
@@ -60,3 +54,5 @@ class ShaderSet{
 
 Shader ScreenFromPath(const char* vertexPath,const char* fragmentPath);
 Shader ComputeFromPath(const char* computePath);
+
+#endif
