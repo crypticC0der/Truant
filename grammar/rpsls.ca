@@ -1,0 +1,24 @@
+let initial : 0 , #000000;
+
+let rock , #ff0000;
+let paper , #00ff00;
+let scissors , #0000ff;
+let lizard , #880088;
+let spock , #888800;
+
+initial -> rock if rand < 0.2
+	else paper if rand < 0.25
+	else scissors if rand < 0.33
+	else lizard if rand < 0.5
+	else spock;
+
+rock -> paper if nm.paper > 2
+    else spock if nm.spock > 2;
+paper -> scissors if nm.scissors > 2
+    else lizard if nm.lizard > 2;
+scissors -> rock if nm.rock > 2
+    else spock if nm.spock > 2;
+lizard -> rock if nm.rock > 2
+    else scissors if nm.scissors > 2;
+spock -> lizard if nm.lizard > 2
+    else paper if nm.paper > 2;

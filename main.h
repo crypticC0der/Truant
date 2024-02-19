@@ -39,6 +39,7 @@ float *tex_data;
 char* imageFile;
 char* caFile;
 
+
 int frame;
 float dtime;
 bool paused=false;

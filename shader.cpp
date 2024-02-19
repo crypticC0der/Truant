@@ -213,6 +213,10 @@ bool ShaderSet::Update(const char* caPath){
 			std::string computeCode = std::get<1>(shaderCode);
 			delete screenShader;
 			delete computeShader;
+			if(shaderReadout){
+				std::cout << std::endl << computeCode << std::endl << std::endl;
+				std::cout << std::endl << fragCode << std::endl << std::endl;
+			}
 			screenShader = new Shader(vertCode(),fragCode);
 			computeShader = new Shader(computeCode);
 		}catch(std::runtime_error e){
@@ -239,6 +243,10 @@ void ShaderSet::HardUpdate(const char* caPath){
 		std::string computeCode = std::get<1>(shaderCode);
 		delete screenShader;
 		delete computeShader;
+		if(shaderReadout){
+			std::cout << std::endl << computeCode << std::endl << std::endl;
+			std::cout << std::endl << fragCode << std::endl << std::endl;
+		}
 		screenShader = new Shader(vertCode(),fragCode);
 		computeShader = new Shader(computeCode);
 	}catch(std::runtime_error e){

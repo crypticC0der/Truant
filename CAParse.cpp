@@ -91,8 +91,8 @@ std::string CAListener::valToStr(CAsyntaxParser::ValContext* ctx,bool *randseen)
 		return nbuilder.str();
 	} else {
 		if(!*randseen){
-			return "randy";
 			*randseen=true;
+			return "randy";
 		}else{
 			return "rand(pixel_coords)";
 		}

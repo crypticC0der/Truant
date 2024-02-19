@@ -1,4 +1,5 @@
 #include "main.h"
+#include "globals.h"
 #include <GLFW/glfw3.h>
 #include <unistd.h>
 
@@ -116,10 +117,12 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 
 		y= height-y;
 
-		x= (x-(int)SCREEN_WIDTH/2)/camera[2] + SCREEN_WIDTH/2 + camera[0]*SCREEN_WIDTH;
-		y= (y-(int)(SCREEN_HEIGHT)/2)/camera[2] + SCREEN_HEIGHT/2 + camera[1]*SCREEN_HEIGHT;
+		x= ((x-SCREEN_WIDTH/2)/camera[2] + (SCREEN_WIDTH/2) + camera[0]*SCREEN_WIDTH);
+		y= ((y-SCREEN_HEIGHT/2)/camera[2] + (SCREEN_HEIGHT/2) + camera[1]*SCREEN_HEIGHT);
 		x = x% SCREEN_WIDTH;
 		y = y% SCREEN_HEIGHT;
+		std::cout<<x<<","<<y<<std::endl;
+		std::cout<<camera[0]<<","<<camera[1] <<","<<camera[2]<<std::endl;
 
 		if(px!=x || py!=y){
 			px=x;py=y;
@@ -217,6 +220,9 @@ void HandleKeyDown(GLFWwindow* window, int key, int scancode,int action,int mods
 			break;
 		case GLFW_KEY_PERIOD:
 			singleStep=true;
+			break;
+		case GLFW_KEY_C:
+			shaderReadout=!shaderReadout;
 			break;
 	}
 }
@@ -350,7 +356,6 @@ int main(int argc,char **argv) {
 		}
 		for(;k<4;k++){
 			tex_color_data[texidx]=0;
-
 		}
 	}
 	}

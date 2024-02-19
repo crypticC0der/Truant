@@ -1,5 +1,7 @@
 #include "globals.h"
 
+bool shaderReadout=false;
+
 std::string readFile(const char* path){
 	std::string contents;
 	std::ifstream inputstream;
