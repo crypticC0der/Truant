@@ -1,0 +1,8 @@
+let empty:0,#000000;
+let head:1,#0000ff;
+let tail:2,#ff0000;
+let conductor:3,#ffff00;
+
+head -> tail;
+tail -> conductor;
+conductor -> head if (nm.head=1 | nm.head=2);

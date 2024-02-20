@@ -1,6 +1,6 @@
 #include "globals.h"
 
-bool shaderReadout=false;
+bool shaderReadout=true;
 
 std::string readFile(const char* path){
 	std::string contents;

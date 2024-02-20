@@ -1,8 +1,8 @@
 let initial : 0 , #ffffff;
 
-let r , #ffff00;
-let p , #00ffff;
-let s , #ff00ff;
+let r:1 , #ffff00;
+let p:2 , #00ffff;
+let s:3 , #ff00ff;
 
 initial -> r if rand < 0.333 else p if rand > 0.5 else s;
 

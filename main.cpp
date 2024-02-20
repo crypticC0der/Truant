@@ -1,6 +1,6 @@
 #include "main.h"
 #include "globals.h"
-#include <GLFW/glfw3.h>
+#include <cstdint>
 #include <unistd.h>
 
 void errorHandle(){
@@ -14,6 +14,9 @@ void errorHandle(){
 			case GL_INVALID_VALUE:
 				std::cerr << "OpenGL Error: GL_INVALID_VALUE" << std::endl;
 				break;
+			case GL_INVALID_OPERATION:
+				std::cerr << "OpenGL Error: GL_INVALID_OPERATION" << std::endl;
+				break;
 			// Add more cases as needed
 			default:
 				std::cerr << "OpenGL Error: " << error << std::endl;
@@ -23,30 +26,30 @@ void errorHandle(){
 
 }
 
-void decrementData(float* data){
+void decrementData(uint8_t* data){
 	auto it = CAListener::used_nums.find((int)(*data));
 	if(it!=CAListener::used_nums.end()){
 		if(it!=CAListener::used_nums.begin()){
-			*data = (float)(*std::prev(it));
+			*data = (uint8_t)(*std::prev(it));
 		}else{
-			*data = (float)(*std::prev(CAListener::used_nums.end()));
+			*data = (uint8_t)(*std::prev(CAListener::used_nums.end()));
 		}
 	}else{
-		*data = (float)(*CAListener::used_nums.end());
+		*data = (uint8_t)(*CAListener::used_nums.end());
 	}
 }
 
-void incrementData(float* data){
+void incrementData(uint8_t* data){
 	auto it = CAListener::used_nums.find((int)(*data));
 	if(it!=CAListener::used_nums.end()){
 		it = std::next(it);
 		if(it!=CAListener::used_nums.end()){
-			*data = (float)(*it);
+			*data = (uint8_t)(*it);
 		}else{
-			*data = (float)(*CAListener::used_nums.begin());
+			*data = (uint8_t)(*CAListener::used_nums.begin());
 		}
 	}else{
-		*data = (float)(*CAListener::used_nums.begin());
+		*data = (uint8_t)(*CAListener::used_nums.begin());
 	}
 }
 
@@ -121,8 +124,6 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 		y= ((y-SCREEN_HEIGHT/2)/camera[2] + (SCREEN_HEIGHT/2) + camera[1]*SCREEN_HEIGHT);
 		x = x% SCREEN_WIDTH;
 		y = y% SCREEN_HEIGHT;
-		std::cout<<x<<","<<y<<std::endl;
-		std::cout<<camera[0]<<","<<camera[1] <<","<<camera[2]<<std::endl;
 
 		if(px!=x || py!=y){
 			px=x;py=y;
@@ -132,22 +133,22 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 				glBindTexture(GL_TEXTURE_2D,inputTex);
 			}
 			if(action==GLFW_PRESS || !paused){
-				tex_data = new float[4*SCREEN_WIDTH*SCREEN_HEIGHT];
-				glGetTexImage(GL_TEXTURE_2D , 0, GL_RGBA, GL_FLOAT, tex_data);
+				tex_data = new uint8_t[SCREEN_WIDTH*SCREEN_HEIGHT];
+				glGetTexImage(GL_TEXTURE_2D , 0, texFormat, texType, tex_data);
 			}
 			switch (button) {
 				case GLFW_MOUSE_BUTTON_LEFT:
-					incrementData(tex_data + 4*(SCREEN_WIDTH*y + x));
+					incrementData(tex_data + (SCREEN_WIDTH*y + x));
 					break;
 				case GLFW_MOUSE_BUTTON_RIGHT:
-					decrementData(tex_data + 4*(SCREEN_WIDTH*y + x));
+					decrementData(tex_data + (SCREEN_WIDTH*y + x));
 					break;
 				default:
-					*(tex_data + 4*(SCREEN_WIDTH*y + x))=0;
+					*(tex_data + (SCREEN_WIDTH*y + x))=0;
 					break;
 			}
 			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
-							GL_RGBA, GL_FLOAT, tex_data);
+							texFormat, texType, tex_data);
 		}
 		if((mousePress.empty() || !paused) && tex_data){
 			free(tex_data);
@@ -187,8 +188,8 @@ void HandleKeyDown(GLFWwindow* window, int key, int scancode,int action,int mods
 			glfwSwapInterval(vSync);
 			break;
 		case GLFW_KEY_R:
-			tex_data = new float[4*SCREEN_WIDTH*SCREEN_HEIGHT];
-			for(int i=0;i<4*SCREEN_WIDTH*SCREEN_HEIGHT;i++){
+			tex_data = new uint8_t[SCREEN_WIDTH*SCREEN_HEIGHT];
+			for(int i=0;i<SCREEN_WIDTH*SCREEN_HEIGHT;i++){
 				tex_data[i]=0;
 			}
 			if ((frame%2)==0){
@@ -197,7 +198,7 @@ void HandleKeyDown(GLFWwindow* window, int key, int scancode,int action,int mods
 				glBindTexture(GL_TEXTURE_2D, screenTex);
 			}
 			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
-							GL_RGBA, GL_FLOAT, tex_data);
+							texFormat, texType, tex_data);
 			free(tex_data);
 			tex_data=nullptr;
 			std::cout << "values randomized (i think)" <<std::endl;
@@ -269,7 +270,6 @@ int main(int argc,char **argv) {
 		imageFile=new char[]{"images/wowg.png"};
 	}
 	int v = pnginit(imageFile);
-	std::cout << v <<std::endl;
 	int* ch = new int[1];
 	unsigned long* rb = new unsigned long[1];
 
@@ -326,6 +326,7 @@ int main(int argc,char **argv) {
 	glVertexArrayVertexBuffer(VAO, 0, VBO, 0, 5 * sizeof(GLfloat));
 	glVertexArrayElementBuffer(VAO, EBO);
 
+	errorHandle();
 
 	uint* tex=new uint[2];
 	glCreateTextures(GL_TEXTURE_2D, 2, tex);
@@ -334,7 +335,7 @@ int main(int argc,char **argv) {
 	free(tex);
 
 	glBindTexture(GL_TEXTURE_2D,screenTex);
-	glTextureStorage2D(screenTex, 1, GL_RGBA32F, SCREEN_WIDTH, SCREEN_HEIGHT);
+	glTextureStorage2D(screenTex, 1, texFormatType, SCREEN_WIDTH, SCREEN_HEIGHT);
 
 	// glTextureParameteri(screenTex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     // glTextureParameteri(screenTex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -342,28 +343,26 @@ int main(int argc,char **argv) {
     // glTextureParameteri(screenTex, GL_TEXTURE_WRAP_T, GL_REPEAT);
 
 	//input tex definition
-	float *tex_color_data = new float[4*SCREEN_WIDTH*SCREEN_HEIGHT];
+	uint8_t *tex_color_data = new uint8_t[SCREEN_WIDTH*SCREEN_HEIGHT];
 
 	//TODO: read from image
 	int k;
 	#define imgidx k + (*ch)*(j+(SCREEN_HEIGHT-(i+1))*SCREEN_WIDTH)
-	#define texidx k + 4*(j+i*SCREEN_WIDTH)
-	std::cout << 3+4*(SCREEN_WIDTH-1 + (SCREEN_HEIGHT-1)*SCREEN_WIDTH) <<std::endl;
+	#define texidx k + (j+i*SCREEN_WIDTH)
+	std::cout << 3+(SCREEN_WIDTH-1 + (SCREEN_HEIGHT-1)*SCREEN_WIDTH) <<std::endl;
 	for(int i=0;i<SCREEN_HEIGHT;i++){
 	for(int j=0;j<SCREEN_WIDTH;j++){
-		for(k=0;k<*ch;k++){
-			tex_color_data[texidx]=(float)*(img_data+imgidx)>0;
-		}
-		for(;k<4;k++){
-			tex_color_data[texidx]=0;
-		}
+		tex_color_data[texidx]=*(img_data+imgidx);
 	}
 	}
 
+	int format,type;
+
 	glBindTexture(GL_TEXTURE_2D,inputTex);
-	glTextureStorage2D(inputTex, 1, GL_RGBA32F, SCREEN_WIDTH, SCREEN_HEIGHT);
-	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
-					GL_RGBA, GL_FLOAT, tex_color_data);
+	glTexImage2D(GL_TEXTURE_2D, 0, texFormatType, SCREEN_WIDTH, SCREEN_HEIGHT, 0, texFormat, texType, tex_color_data);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_INTERNAL_FORMAT, &format);
+    glGetInternalformativ(GL_TEXTURE_2D, texFormatType, GL_TEXTURE_IMAGE_FORMAT, sizeof(int),&type);
+
 
 	free(tex_color_data);
 
@@ -378,7 +377,6 @@ int main(int argc,char **argv) {
     glTextureParameteri(inputTex, GL_TEXTURE_WRAP_T, GL_REPEAT);
 
 	//sgader compilation
-	errorHandle();
 	// ShaderSet shaders = ShaderSet("shaders/compute.glsl","shaders/firef.glsl");
 	shaders = new ShaderSet(caFile);
 	errorHandle();
@@ -417,14 +415,14 @@ int main(int argc,char **argv) {
 		if(!paused || singleStep){
 			if ((frame%2)==0){
 				glBindImageTexture(0, inputTex, 0,
-								GL_FALSE, 0, GL_READ_ONLY, GL_RGBA32F);
+								GL_FALSE, 0, GL_READ_ONLY, texFormatType);
 				glBindImageTexture(1, screenTex, 0,
-								GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
+								GL_FALSE, 0, GL_WRITE_ONLY, texFormatType);
 			}else{
 				glBindImageTexture(0, screenTex, 0,
-								GL_FALSE, 0, GL_READ_ONLY, GL_RGBA32F);
+								GL_FALSE, 0, GL_READ_ONLY, texFormatType);
 				glBindImageTexture(1, inputTex, 0,
-								GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
+								GL_FALSE, 0, GL_WRITE_ONLY, texFormatType);
 			}
 
 			frame++;

@@ -34,7 +34,7 @@ const uint indices[] =
 };
 
 uint inputTex,screenTex;
-float *tex_data;
+uint8_t *tex_data;
 
 char* imageFile;
 char* caFile;
@@ -63,8 +63,8 @@ void UpdateShader(bool hard);
 void updateHeldKeys();
 void key_callback(GLFWwindow* window, int key, int scancode,int action,int mods);
 void char_callback(GLFWwindow* window,unsigned int character);
-void decrementData(float* data);
-void incrementData(float* data);
+void decrementData(uint8_t* data);
+void incrementData(uint8_t* data);
 
 void mouse_button_callback(GLFWwindow* window, int button, int action,int mods);
 void updateHeldMouse(GLFWwindow* window);

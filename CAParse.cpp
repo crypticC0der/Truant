@@ -204,13 +204,15 @@ void CAListener::TopLawToShader(CAsyntaxParser::LawContext* ctx){
 	}
 
 	std::string previousstate=stateToStr(law_que.top()->stateflag());
-	computeShader<< "\tswitch(r){\n"
+	computeShader<< "switch(r){\n"
 		"\t\tcase " << previousstate <<":\n";
 	bool randseen=false;
+	bool overallRand=false;
 	while(not law_que.empty()){
 		CAsyntaxParser::LawContext* Lawleaf=law_que.top();
 		law_que.pop();
 		if(previousstate!=stateToStr(Lawleaf->stateflag())){
+			overallRand|=randseen;
 			randseen=false;
 			previousstate =stateToStr(Lawleaf->stateflag());
 			computeShader<< "\t\t\tbreak;\n\t\tcase " << previousstate << ":\n";
@@ -218,6 +220,9 @@ void CAListener::TopLawToShader(CAsyntaxParser::LawContext* ctx){
 		computeShader<< "\t\t\tv = " << TransToStr(Lawleaf->transition(),&randseen) << ";\n";
 	}
 	computeShader<< "\t\t\tbreak;\n\t}";
+	if(overallRand){
+		computeShader.str("float randy = rand(pixel_coords);\n\t" + computeShader.str());
+	}
 }
 
 void CAListener::enterProg(CAsyntaxParser::ProgContext *ctx){
