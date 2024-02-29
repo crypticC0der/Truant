@@ -1,11 +1,15 @@
 #+title: Optimization of Cellular Automata of a General Syntax
 #+author: MJ Ponsonby
+#+bibliography: thesis.bib
+
+\clearpage
 
 * introduction
 * technical background
 ** cellular automaton
+Cellular automaton is a model of computation, defined as a set of states, a grid of cells each in a given state, and a transition function. Each cell typically has a neighborhood normally either the moore neighboorhod (the 8 surrounding cells) or the von neumann neighborhood (the 4 surrounding orthogonal cells). Some common automaton are game of life and brians brain. This paper focuses on wolframian celllar automaton which means that cells cannot move from one cell to the next much like how they do in a falling sand simulation. Cellular automaton have a number of real world applications from medicine to physics to city planning
 ** compute shaders
-* the project
+The GPU has hundreds of cores and specialises in highly parrellizable tasks such as rendering and physics.In graphics programming traditionally you have the standard rendering pipeline involving vertex, fragment and geometry shaders, each with specified inputs and outputs, however there is another pipeline which is the compute shader, it has no inputs and ouputs, but it can access and modify memory you bind to it. The use of a compute shader is to perform simple computations on a huge scale, such as matrix multiplication.
 ** functional
 ** non-functional
 * overview of the design
@@ -13,16 +17,62 @@
 ** updates of the automaton
 ** proposed general syntax
 *** definition
+#+begin_src antlr
+grammar CAsyntax;
+prog: definition ';' law ';';
+definition: 'let' stateflag ',' color
+    | 'let' stateflag ':' INTEGER ',' color
+    | definition ';' definition;
+stateflag: NAME;
+law: law ';' law
+    | stateflag '->' transition;
+transition: state 'if' cond
+    | state 'if' cond 'else' transition
+    | '(' transition ')'
+    | state;
+cond: val COMPARISON val
+    | cond OP cond
+    | 'not' cond
+    | '(' cond ')';
+val: 'rand'
+    | number
+    | neighborhood '.' state;
+neighborhood: 'nm'
+    | 'nv';
+state: stateflag;
+color: HEX
+    | rgb;
+rgb: 'rgb(' number','number',' number')';
+number: INTEGER
+    | REAL;
+
+OP: '|' | '&' | '^';
+COMPARISON: '>' | '<' | '=' | 'mod';
+BOOLFLAG: 's'INTEGER;
+HEX: '#' [0-9a-f] [0-9a-f] [0-9a-f] [0-9a-f] [0-9a-f] [0-9a-f];
+NAME: [a-zA-Z]+ ;
+INTEGER: '0' | [1-9] [0-9]*;
+REAL: INTEGER '.' [0-9]+;
+WS: [ \t\r\n] -> skip;
+#+end_src
+
 *** reasoning
+The given definition of a cellular automaton was a list of states and a list of rules, the states are defined in the definitions part of the program and the rules are defined in the "laws" part of the program. Laws are constructed to be capable of most needs of a cellular automaton, such as neighboorhood calculations; probablistic reasoning; comparisons; simple unconditional transitions.
 *** capabilites
 * implementation
 ** parser
+To parse a .ca file Truant uses antlr to generate a parsetree, this tree is then navigated and through this navigation the shader code is produced. To generate the fragment shader it only needs to parse the state definitions which is relatively simple. Truant generates the compute shader by first expanding each law to its leaf node and then sorting them into a priority queue, to which they are converted into glsl code one by one in order of ascending state value, this is done as you cannot have multiple case statements of the same case, so every transition from one state needs to be congolmerated.
 ** loader
+The Generated shaders get woven into a template and then compiled, if they dont compile properly the shader program will not be updated, The program then binds the appropriate data and prepares it for dispatch. This process is not particularly compilcated but is tedous and needs to be verbose enough to inform the user but not too verbose as to overwhelm
 ** shader dispatch
+Compute Shaders are dispatched in 3d, with 3d groups. These groups can share memory and cooperate, Truant uses a group size of 32x32x1. There are two textures utilized in each compute step, one for reading and one for writing, these are switched each frame to minimize time copying data from one texture to the other. After the compute shader has run for the current automaton step, the written texture is passed to the fragment shader to display to the screen. By just moving the texture around we minimize time wasted sending gpu data to the cpu and vise vera.
 ** optimizations
 *** power of parrellisation
 *** the gpu
 *** neighbor loading
+Assuming each cell is looking at its more neighboorhood and itself, this is 9 texture reads per cell, this can be greatly minimized by having each cell read the memory at its location and then let the other cells view this memory. To do this and avoid having to check if the cell being queried is in the cached memory, we have a group of 32x32 of which the cells on the outline exit after loading their data into memory, allowing the inner 30x30 cells to do computation knowing the cells they are querying are in the shared memory.
+
+[figure displaying cells]
 * evaluation
 * conclusions
 ** further work
