@@ -3,6 +3,8 @@
 layout(local_size_x = 32, local_size_y = 32, local_size_z = 1) in;
 layout(r8ui, binding = 1) uniform uimage2D new;
 layout(r8ui, binding = 0) uniform uimage2D previous;
+layout(r8ui, binding = 2) uniform uimage2D readChange;
+layout(r8ui, binding = 3) uniform uimage2D writeChange;
 uniform float time;
 uniform vec2 mouse;
 uniform vec2 resolution;

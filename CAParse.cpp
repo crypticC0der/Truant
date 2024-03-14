@@ -55,7 +55,7 @@ void CAListener::exitDefinition(CAsyntaxParser::DefinitionContext *ctx){
 }
 
 std::string CAListener::genComputeShader(){
-	return mix(ShaderSet::computeCode(),computeShader.str());
+	return mix(ShaderSet::computeCode(deterministic),computeShader.str());
 }
 
 std::tuple<float, float, float> CAListener::hexToRGB(const std::string& hexCode) {
@@ -220,7 +220,8 @@ void CAListener::TopLawToShader(CAsyntaxParser::LawContext* ctx){
 		computeShader<< "\t\t\tv = " << TransToStr(Lawleaf->transition(),&randseen) << ";\n";
 	}
 	computeShader<< "\t\t\tbreak;\n\t}";
-	if(overallRand){
+	if(overallRand | randseen){
+		deterministic=false;
 		computeShader.str("float randy = rand(pixel_coords);\n\t" + computeShader.str());
 	}
 }

@@ -104,6 +104,8 @@ void updateHeldMouse(GLFWwindow* window){
 	}
 }
 
+#define mod(a,b) (a%b+b)%b
+
 void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 	if(action==GLFW_PRESS){
 		mousePress.push_back(button);
@@ -122,8 +124,9 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 
 		x= ((x-SCREEN_WIDTH/2)/camera[2] + (SCREEN_WIDTH/2) + camera[0]*SCREEN_WIDTH);
 		y= ((y-SCREEN_HEIGHT/2)/camera[2] + (SCREEN_HEIGHT/2) + camera[1]*SCREEN_HEIGHT);
-		x = x% SCREEN_WIDTH;
-		y = y% SCREEN_HEIGHT;
+		x = mod(x, SCREEN_WIDTH);
+		y = mod(y, SCREEN_HEIGHT);
+		std::cout << "x: " << x << "\t\ty:" << y <<std::endl;
 
 		if(px!=x || py!=y){
 			px=x;py=y;
@@ -151,6 +154,7 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 							texFormat, texType, tex_data);
 		}
 		if((mousePress.empty() || !paused) && tex_data){
+			ForceComputeAll();
 			free(tex_data);
 			tex_data=nullptr;
 		}
@@ -161,6 +165,7 @@ void mouse_button_callback(GLFWwindow* window, int button, int action,int mods){
 }
 
 void UpdateShader(bool hard){
+	bool changed=true;
 	if(hard){
 		shaders->HardUpdate(caFile);
 		std::cout << "reloaded file" << std::endl;
@@ -169,12 +174,34 @@ void UpdateShader(bool hard){
 			std::cout << "reloaded file" << std::endl;
 		}else{
 			std::cout << "file unchanged, reload unneeded" << std::endl;
+			changed=false;
 		}
+	}
+	if(changed){
+		ForceComputeAll();
 	}
 
 }
 
+void ForceComputeAll(){
+	uint8_t* rtex_data = new uint8_t[SCREEN_WIDTH*SCREEN_HEIGHT];
+	for(int i=0;i<SCREEN_WIDTH*SCREEN_HEIGHT;i++){
+		rtex_data[i]=1;
+	}
+	if ((frame%2)==0){
+		glBindTexture(GL_TEXTURE_2D, ctex[0]);
+	}else{
+		glBindTexture(GL_TEXTURE_2D, ctex[1]);
+	}
+	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
+					texFormat, texType, rtex_data);
+	free(rtex_data);
+	std::cout << "all cells will be computed this frame (i think)" <<std::endl;
+
+}
+
 void HandleKeyDown(GLFWwindow* window, int key, int scancode,int action,int mods){
+
 	switch (key){
 		case GLFW_KEY_F:
 			fps=!fps;
@@ -187,10 +214,10 @@ void HandleKeyDown(GLFWwindow* window, int key, int scancode,int action,int mods
 			vSync=!vSync;
 			glfwSwapInterval(vSync);
 			break;
-		case GLFW_KEY_R:
-			tex_data = new uint8_t[SCREEN_WIDTH*SCREEN_HEIGHT];
+		case GLFW_KEY_R:{
+			uint8_t* rtex_data = new uint8_t[SCREEN_WIDTH*SCREEN_HEIGHT];
 			for(int i=0;i<SCREEN_WIDTH*SCREEN_HEIGHT;i++){
-				tex_data[i]=0;
+				rtex_data[i]=0;
 			}
 			if ((frame%2)==0){
 				glBindTexture(GL_TEXTURE_2D, inputTex);
@@ -198,11 +225,12 @@ void HandleKeyDown(GLFWwindow* window, int key, int scancode,int action,int mods
 				glBindTexture(GL_TEXTURE_2D, screenTex);
 			}
 			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
-							texFormat, texType, tex_data);
-			free(tex_data);
-			tex_data=nullptr;
-			std::cout << "values randomized (i think)" <<std::endl;
+							texFormat, texType, rtex_data);
+			free(rtex_data);
+			std::cout << "values cleared (i think)" <<std::endl;
+			ForceComputeAll();
 			break;
+		}
 		case GLFW_KEY_U:
 			UpdateShader(mods==GLFW_MOD_SHIFT);
 			break;
@@ -225,18 +253,23 @@ void HandleKeyDown(GLFWwindow* window, int key, int scancode,int action,int mods
 		case GLFW_KEY_C:
 			shaderReadout=!shaderReadout;
 			break;
+		case GLFW_KEY_Y:
+			showChange=!showChange;
+			break;
 	}
 }
 
 void HandleTextInput(std::string input){
-	std::string mode = input.substr(0,3);
-	std::string text = input.substr(4);
-	if(mode=="caf"){
-		std::cout << "reading automaton from " << text << " attempt" <<std::endl;
-		strcpy(caFile,text.c_str());
-		UpdateShader(true);
-	}else{
-		std::cout << "query word " << mode << " not understood" <<std::endl;
+	if(input.length()>4){
+		std::string mode = input.substr(0,3);
+		std::string text = input.substr(4);
+		if(mode=="caf"){
+			std::cout << "reading automaton from " << text << " attempt" <<std::endl;
+			strcpy(caFile,text.c_str());
+			UpdateShader(true);
+		}else{
+			std::cout << "query word " << mode << " not understood" <<std::endl;
+		}
 	}
 }
 
@@ -259,22 +292,28 @@ void key_callback(GLFWwindow* window, int key, int scancode,int action,int mods)
 }
 
 int main(int argc,char **argv) {
-	if(argc>=3){
-		caFile = argv[2];
+	if(argc>=2){
+		caFile = argv[1];
 	}else{
 		caFile = new char[]{"grammar/fire.ca"};
 	}
-	if(argc>=2){
-		imageFile= argv[1];
-	}else{
-		imageFile=new char[]{"images/wowg.png"};
-	}
-	int v = pnginit(imageFile);
 	int* ch = new int[1];
-	unsigned long* rb = new unsigned long[1];
-
-	unsigned char* img_data =read_image(ch, rb);
-	readpng_cleanup();
+	unsigned long* rb;
+	unsigned char* img_data;
+	if(argc>=3){
+		imageFile= argv[2];
+		pnginit(imageFile);
+		rb = new unsigned long[1];
+		img_data =read_image(ch, rb);
+		readpng_cleanup();
+	}else{
+		img_data = new unsigned char[SCREEN_WIDTH*SCREEN_HEIGHT];
+		srand(time(NULL));
+		for(int i=0;i<SCREEN_HEIGHT*SCREEN_WIDTH;i++){
+			img_data[i]=(rand()%2);
+		}
+		*ch=1;
+	}
 
 	// std::cout << *ch << " " << *rb <<std::endl;
 	// char* labels = new char[4]{'r','g','b','a'};
@@ -328,14 +367,26 @@ int main(int argc,char **argv) {
 
 	errorHandle();
 
-	uint* tex=new uint[2];
-	glCreateTextures(GL_TEXTURE_2D, 2, tex);
+	uint* tex=new uint[4];
+	glCreateTextures(GL_TEXTURE_2D, 4, tex);
 	inputTex=tex[0];
 	screenTex=tex[1];
-	free(tex);
+	ctex = new uint[2]{tex[2],tex[3]};
 
-	glBindTexture(GL_TEXTURE_2D,screenTex);
-	glTextureStorage2D(screenTex, 1, texFormatType, SCREEN_WIDTH, SCREEN_HEIGHT);
+	for(int i=0;i<4;i++){
+		glTextureParameteri(tex[i], GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTextureParameteri(tex[i], GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTextureParameteri(tex[i], GL_TEXTURE_WRAP_S, GL_REPEAT);
+		glTextureParameteri(tex[i], GL_TEXTURE_WRAP_T, GL_REPEAT);
+	}
+
+
+	for(int i=0;i<2;i++){
+		glBindTexture(GL_TEXTURE_2D,tex[2*i +1]);
+		glTextureStorage2D(tex[2*i +1], 1, texFormatType, SCREEN_WIDTH, SCREEN_HEIGHT);
+	}
+
+	free(tex);
 
 	// glTextureParameteri(screenTex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     // glTextureParameteri(screenTex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -344,37 +395,29 @@ int main(int argc,char **argv) {
 
 	//input tex definition
 	uint8_t *tex_color_data = new uint8_t[SCREEN_WIDTH*SCREEN_HEIGHT];
+	uint8_t *tex_change_data = new uint8_t[SCREEN_WIDTH*SCREEN_HEIGHT];
 
 	//TODO: read from image
-	int k;
+	int k=0;
 	#define imgidx k + (*ch)*(j+(SCREEN_HEIGHT-(i+1))*SCREEN_WIDTH)
 	#define texidx k + (j+i*SCREEN_WIDTH)
-	std::cout << 3+(SCREEN_WIDTH-1 + (SCREEN_HEIGHT-1)*SCREEN_WIDTH) <<std::endl;
 	for(int i=0;i<SCREEN_HEIGHT;i++){
 	for(int j=0;j<SCREEN_WIDTH;j++){
 		tex_color_data[texidx]=*(img_data+imgidx);
+		tex_change_data[texidx]=1;
 	}
 	}
 
-	int format,type;
 
 	glBindTexture(GL_TEXTURE_2D,inputTex);
 	glTexImage2D(GL_TEXTURE_2D, 0, texFormatType, SCREEN_WIDTH, SCREEN_HEIGHT, 0, texFormat, texType, tex_color_data);
-    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_INTERNAL_FORMAT, &format);
-    glGetInternalformativ(GL_TEXTURE_2D, texFormatType, GL_TEXTURE_IMAGE_FORMAT, sizeof(int),&type);
 
+	errorHandle();
+	glBindTexture(GL_TEXTURE_2D,ctex[0]);
+	glTexImage2D(GL_TEXTURE_2D, 0, texFormatType, SCREEN_WIDTH, SCREEN_HEIGHT, 0, texFormat, texType, tex_change_data);
 
 	free(tex_color_data);
-
-	glTextureParameteri(screenTex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTextureParameteri(screenTex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTextureParameteri(screenTex, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTextureParameteri(screenTex, GL_TEXTURE_WRAP_T, GL_REPEAT);
-
-	glTextureParameteri(inputTex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTextureParameteri(inputTex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTextureParameteri(inputTex, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTextureParameteri(inputTex, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	free(tex_change_data);
 
 	//sgader compilation
 	// ShaderSet shaders = ShaderSet("shaders/compute.glsl","shaders/firef.glsl");
@@ -413,16 +456,25 @@ int main(int argc,char **argv) {
 
 
 		if(!paused || singleStep){
-			if ((frame%2)==0){
+			if((frame%2)==1){
+				glBindImageTexture(1, inputTex, 0,
+								GL_FALSE, 0, GL_WRITE_ONLY, texFormatType);
+				glBindImageTexture(0, screenTex, 0,
+								GL_FALSE, 0, GL_READ_ONLY, texFormatType);
+				glBindImageTexture(3, ctex[0], 0,
+								GL_FALSE, 0, GL_WRITE_ONLY, texFormatType);
+				glBindImageTexture(2, ctex[1], 0,
+								GL_FALSE, 0, GL_READ_WRITE, texFormatType);
+			}else{
 				glBindImageTexture(0, inputTex, 0,
 								GL_FALSE, 0, GL_READ_ONLY, texFormatType);
 				glBindImageTexture(1, screenTex, 0,
 								GL_FALSE, 0, GL_WRITE_ONLY, texFormatType);
-			}else{
-				glBindImageTexture(0, screenTex, 0,
-								GL_FALSE, 0, GL_READ_ONLY, texFormatType);
-				glBindImageTexture(1, inputTex, 0,
+				glBindImageTexture(2, ctex[0], 0,
+								GL_FALSE, 0, GL_READ_WRITE, texFormatType);
+				glBindImageTexture(3, ctex[1], 0,
 								GL_FALSE, 0, GL_WRITE_ONLY, texFormatType);
+
 			}
 
 			frame++;
@@ -457,10 +509,18 @@ int main(int argc,char **argv) {
 		// glfwGetWindowSize(window, size, size+1);
 
 		shaders->useScreen();
-		if((frame%2)==1){
-			glBindTexture(GL_TEXTURE_2D,screenTex);
+		if(showChange){
+			if((frame%2)==1){
+				glBindTexture(GL_TEXTURE_2D,ctex[1]);
+			}else{
+				glBindTexture(GL_TEXTURE_2D,ctex[0]);
+			}
 		}else{
-			glBindTexture(GL_TEXTURE_2D,inputTex);
+			if((frame%2)==1){
+				glBindTexture(GL_TEXTURE_2D,screenTex);
+			}else{
+				glBindTexture(GL_TEXTURE_2D,inputTex);
+			}
 		}
 		shaders->set1i("screen", 0 ,true);
 		shaders->set3f("camera", camera ,true);

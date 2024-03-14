@@ -33,7 +33,7 @@ class ShaderSet{
 		Shader *computeShader;
 		static std::string vertCode();
 	public:
-		static std::string computeCode();
+		static std::string computeCode(bool deterministic);
 		static std::string fragCode();
 		ShaderSet(const char* caPath);
 		ShaderSet(const char* cPath,const char* fPath);

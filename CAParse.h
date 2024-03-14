@@ -29,6 +29,7 @@ class CAListener : public CAsyntaxBaseListener{
 private:
 	std::stringstream fragmentShader;
 	std::stringstream computeShader;
+	bool deterministic=true;
 	static std::unordered_map<std::string,std::string> states;
 	std::tuple<float, float, float> hexToRGB(const std::string& hexCode);
 

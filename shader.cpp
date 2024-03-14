@@ -196,7 +196,7 @@ ShaderSet::ShaderSet(const char* caPath){
 		std::cout << "failed to generate shaders" << std::endl;
 		std::cout << "using null shaders" << std::endl;
 		screenShader = new Shader(vertCode(),mix(fragCode(),""));
-		computeShader = new Shader(mix(computeCode(),""));
+		computeShader = new Shader(mix(computeCode(true),""));
 	}
 }
 
@@ -223,7 +223,7 @@ bool ShaderSet::Update(const char* caPath){
 			std::cout << "failed to generate shaders" << std::endl;
 			if(!screenShader || !computeShader){
 				screenShader = new Shader(vertCode(),mix(fragCode(),""));
-				computeShader = new Shader(mix(computeCode(),""));
+				computeShader = new Shader(mix(computeCode(true),""));
 				std::cout << "using null shaders" << std::endl;
 			}else{
 				std::cout << "not updating shaders" << std::endl;
@@ -253,7 +253,7 @@ void ShaderSet::HardUpdate(const char* caPath){
 		std::cout << "failed to generate shaders" << std::endl;
 		if(!screenShader || !computeShader){
 			screenShader = new Shader(vertCode(),mix(fragCode(),""));
-			computeShader = new Shader(mix(computeCode(),""));
+			computeShader = new Shader(mix(computeCode(true),""));
 			std::cout << "using null shaders" << std::endl;
 		}else{
 			std::cout << "not updating shaders" << std::endl;
@@ -292,8 +292,12 @@ std::string ShaderSet::vertCode(){
 	return readFile("shaders/vertex.glsl");
 }
 
-std::string ShaderSet::computeCode(){
-	return readFile("shaders/compute.glsl");
+std::string ShaderSet::computeCode(bool deterministic){
+	if(deterministic){
+		return readFile("shaders/compute_deterministic.glsl");
+	}else{
+		return readFile("shaders/compute.glsl");
+	}
 }
 
 std::string ShaderSet::fragCode(){

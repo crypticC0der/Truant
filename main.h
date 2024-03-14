@@ -34,6 +34,7 @@ const uint indices[] =
 };
 
 uint inputTex,screenTex;
+uint* ctex;
 uint8_t *tex_data;
 
 char* imageFile;
@@ -43,6 +44,7 @@ char* caFile;
 int frame;
 float dtime;
 bool paused=false;
+bool showChange=false;
 bool singleStep=false;
 bool fps=false;
 float camera[3]{0.0f,0.0f,4};
@@ -60,6 +62,7 @@ void errorHandle();
 void HandleKeyDown(GLFWwindow* window, int key, int scancode,int action,int mods);
 void HandleTextInput(std::string str);
 void UpdateShader(bool hard);
+void ForceComputeAll();
 void updateHeldKeys();
 void key_callback(GLFWwindow* window, int key, int scancode,int action,int mods);
 void char_callback(GLFWwindow* window,unsigned int character);
