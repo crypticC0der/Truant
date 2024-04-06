@@ -1,0 +1,5 @@
+let dead, #000000;
+let alive, #ffffff;
+
+alive -> dead if not (nm.alive = 3 | nm.alive = 2);
+dead -> alive if nm.alive = 3 | nm.alive = 6;

@@ -496,10 +496,10 @@ int main(int argc,char **argv) {
 		prev = np;
 
 		i++;
-		if(i%60==0){
+		if(i%1000==0){
 			float sec= std::chrono::duration_cast<std::chrono::milliseconds>(t1-pstep).count()/1e3;
 			if(fps){
-				std::cout << "fps: " << 60.0/sec <<std::endl;
+				std::cout << "fps: " << 1000.0/sec << "," << i << std::endl;
 			}
 			pstep=t1;
 		}
