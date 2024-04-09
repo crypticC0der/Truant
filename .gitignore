@@ -8,3 +8,7 @@ document/thesis.toc
 document/thesis.dvi
 document/thesis.bbl
 document/thesis.blg
+document/thesis.bcf
+document/thesis.run.xml
+document/.auctex-auto
+document/thesis.pdf
