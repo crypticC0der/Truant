@@ -1,8 +1,9 @@
 #+title: Optimization of Cellular Automata of a General Syntax
 #+author: MJ Ponsonby
 #+bibliography: thesis.bib
-
 \clearpage
+
+
 
 * introduction
 * technical background
@@ -103,9 +104,34 @@ Assuming each cell is looking at its more neighborhood and itself, this is 9 tex
 [figure displaying cells]
 *** texture management
 the texture is grayscale 8 bit 1920x1080, allowing the values to go between 0 and 255, limiting the max number of states, the low bytes per cell allow loading data from a texture to be very quick, optimizing the automaton further. We have textures for the grid and whether or not a cell (or one nearby) has been modified, which are both double buffered allowing reading and writing to be done and not affect each-other in a single step. The textures remain on the GPU and are bound to the compute and fragment shaders via pointers to GPU memory, this limiting of communication greatly increases speed as transferring data back and forth generally is a huge bottleneck.
+
+\clearpage
 * evaluation
 ** usability
 ** speed
+*** test parameters
+the best comparison for speed is golly, which is a open source cross platform application for exploring cellular automata [cite/oxford:@GollyHomepage] it contains a large set of predefined patters and is capable of running a great number of cellular automata[cite:@LifeCellular], It is generally considered the to have state of the art performance and range[cite:@LifeWikiGolly]. Due to the majority of other applications being relitively much worse due to not supporting the hashlife algorithm which is very fast[cite:@Hashlife]. The aim was to test against a set of cellular automaton both Golly and Truant can run, chosen were
+- Game of Life (Quicklife implementation), as it is a standard
+- Brian's Brain, due to it being chaotic and multi state
+- Day/Night, due to it leading to large stable areas
+- High Life, as it is similar to life but arguably more interesting
+- Game of Life (Hashlife implementation), as it is Gollys main selling point in terms of speed. (Truant will be simulating both life simulations the same way, that being its compute shader approach)
+
+The metric of comparison for each solution will be the amount of iterations it can do in 20 seconds, which should be enough time to lead to stability and therin possible optimization
+
+*** test results
+| Simulation    | Truant |  Golly |
+|---------------+--------+--------|
+| Game of Life  | 177483 |  59564 |
+| Brian's Brain | 149476 |    657 |
+| Day/Night     | 178163 | 100165 |
+| High Life     | 172612 |  74780 |
+| Hash Life     | 177923 |  70650 |
+
+#+ATTR_LATEX: :width 9cm
+#+CAPTION:showing a visualisation of the data above
+[[/home/mj/Pictures/screenshots/2024-04-06-19:44:46.png]]
+
 * conclusions
 ** further work
 I would like to implement variable neighborhoods, with variable sizes and weights, I would go about this by allowing a user to input a image which would be turned into a neighborhood, each pixel corresponding to a weight. This would lead to plausibly having to rework how I am doing my optimized neighbor loading, plausibly turning it off if the user is loading a larger than 3x3 neighborhood. Furthermore I would like to integrate fuzzy states, this would be done by changing the texture to a 8 bit float rgba texture, leaving the r value for the regular states and then having up to 3 fuzzy states, this would lead to a decent amount of reworking of the shader parsing process though. Finally having other representations for cellular automaton would be nice such as [[https://github.com/supposedly/nutshell][nutshell]] or [[https://conwaylife.com/wiki/List_of_Life-like_rules][BX/SY]] format, often used for life like rules.
