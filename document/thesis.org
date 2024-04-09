@@ -12,7 +12,7 @@ Cellular automaton is a model of computation, defined as a set of states, a grid
 ** compute shaders
 The GPU has hundreds of cores and specializes in highly parrellizable tasks such as rendering and physics.In graphics programming traditionally you have the standard rendering pipeline involving vertex, fragment and geometry shaders, each with specified inputs and outputs, however there is another pipeline which is the compute shader, it has no inputs and outputs, but it can access and modify memory you bind to it. The use of a compute shader is to perform simple computations on a huge scale, such as matrix multiplication.
 ** GLSL
-The OpenGL Shading Language is high level shading language with C based syntax, typically most shader programming will be written in this and then compiled at runtime to GPU machine code depending on the architecture, GLSL is strongly typed and has a large standard library with a large amount of noise functions and mathematical functions. It is built around having easy manipulation of vectors and matrices and represents alot of data in that form, be it colours or positions. Due to the large amount of threads and poor branching, often its easier to dispatch more threads to lower the number of conditionals your system has, this is relevant when i discuss neighbor loading.
+The OpenGL Shading Language is high level shading language with C based syntax, typically most shader programming will be written in this and then compiled at runtime to GPU machine code depending on the architecture, GLSL is strongly typed and has a large standard library with a large amount of noise functions and mathematical functions. It is built around having easy manipulation of vectors and matrices and represents alot of data in that form, be it colours or positions. The largest difference between GPU programming and CPU programming is the poor performance you get from branch operations, The GPU excells at doing similar operations on large sets of data using many threads. Due to this its often its easier to dispatch more threads to lower the number of conditionals your system has, this is relevant when i discuss neighbor loading.
 * requirements
 ** functional
 - visual simulation of cellular automata
@@ -40,7 +40,9 @@ The OpenGL Shading Language is high level shading language with C based syntax, 
 * overview of the design
 ** runtime
 the runtime system is simple, we use the compute shader to update the world grid, then the fragment shader to push that to the screen, then input is handled and we do the relevant tasks, such as modifying view-port variables or reparsing and compiling the shaders, we use a double buffering approach to ensure effective writes and reads under parallelization and as each cell should be seemingly updated using its neighbors from the same timestep.
-[flowchart of the main design]
+#+CAPTION: flowchart of the main design
+[[./figures/flowchart.png]]
+
 ** proposed general syntax
 *** definition
 #+begin_src antlr
@@ -82,6 +84,22 @@ REAL: INTEGER '.' [0-9]+;
 WS: [ \t\r\n] -> skip;
 #+end_src
 
+*** using life as an example
+game of life is defined in this syntax as
+#+begin_src prog
+let dead, #000000;
+let alive, #ffffff;
+
+alive -> dead if not (nm.alive = 3 | nm.alive = 2);
+dead -> alive if nm.alive = 3;
+#+end_src
+
+this is divided into two parts the definitions, and the laws. The definitions are simply defining the properties of each state, its colour and optionally its value in the texture. The laws are more complicated, they take a state and apply a transition to it. The transitions are built by conditional statements, such as ~dead -> alive if cond~, cond being either built from other conditions or comparisons of values, such as ~nm.alive = 3~ being true if and only if the moore neighborhood of a cell has 3 alive members. Transitions can include other transitions, they can also not have a conditional at all. this flexability allows complex transition tables in a form relatively easy to understand.
+
+# #+ATTR_LATEX: :width 9cm
+#+CAPTION:the parse tree for game of life
+[[./figures/life_parse_tree.png]]
+
 *** reasoning
 The given definition of a cellular automaton was a list of states and a list of rules, the states are defined in the definitions part of the program and the rules are defined in the "laws" part of the program. Laws are constructed to be capable of most needs of a cellular automaton, such as neighborhood calculations; probabilistic reasoning; comparisons; simple unconditional transitions.
 *** capabilities
@@ -98,14 +116,16 @@ Compute Shaders are dispatched in 3d, with 3d groups. These groups can share mem
 when updating a cellular automaton you do a similar calculation on each cell, compute the neighbors and then change the state, which is very simple to parallelize, the CPU only has a few cores limiting possible parallelization, though CPU oriented CA solvers like [insert solver here] have found significant success, i believe with a different approach we can do better
 *** the GPU
 The GPU is typically used for problems which is doing a similar operation on a large set of data over and over, such as matrix multiplication or ray-tracing and graphics calculations. We can leverage this to do cellular automaton computation. Typically most shader programs have clear inputs and outputs, such as fragment or vertex shaders. Compute shaders though can have any input they are bound to and can manipulate this data in any way its allowed, for our use case we use a compute shader to manipulate a texture representing the cell grid
+\clearpage
 *** neighbor loading
-Assuming each cell is looking at its more neighborhood and itself, this is 9 texture reads per cell, this can be greatly minimized by having each cell read the memory at its location and then let the other cells view this memory. To do this and avoid having to check if the cell being queried is in the cached memory, we have a group of 32x32 of which the cells on the outline exit after loading their data into memory, allowing the inner 30x30 cells to do computation knowing the cells they are querying are in the shared memory.
+Assuming each cell is looking at its moore neighborhood and itself, this is 9 texture reads per cell, possibly more if multiple neighborhoods are checked. This can be greatly minimized by having each cell read the memory at its location and then let the other cells in its compute group view this memory. This though requires you to check if a cell being read is in the compute group shared memory and if not load it from the texture, the overhead on this due to the fact it requires branching though leads to negligable gains. By only computing the cells with all its neighbors being in the group you can avoid having to check if the cell being queried is in the shared memory. This means each compute group of 32x32 computes only 30x30 cells, so some cells are in multiple compute groups as edges cells in one group and computed cells in another. The overhead of loading the 124 edge cells not computed per group is minimal due to the low time taken for the thread to load data from a texture and then immideitly exit. This process leads to each cell being read from the texture $\frac{32^2}{30^2} = 1.137$ times on average instead of 9 times (best case without this optimization).
 
-[figure displaying cells]
+#+ATTR_LATEX: :height 6cm
+#+CAPTION: visualisation of a 32x32 compute group with the white cells being the cells computed and the gray cells being cells only used to load their state into shared memory
+[[./figures/group_visualisation.png]]
 *** texture management
 the texture is grayscale 8 bit 1920x1080, allowing the values to go between 0 and 255, limiting the max number of states, the low bytes per cell allow loading data from a texture to be very quick, optimizing the automaton further. We have textures for the grid and whether or not a cell (or one nearby) has been modified, which are both double buffered allowing reading and writing to be done and not affect each-other in a single step. The textures remain on the GPU and are bound to the compute and fragment shaders via pointers to GPU memory, this limiting of communication greatly increases speed as transferring data back and forth generally is a huge bottleneck.
 
-\clearpage
 * evaluation
 ** usability
 ** speed
@@ -128,9 +148,9 @@ The metric of comparison for each solution will be the amount of iterations it c
 | High Life     | 172612 |  74780 |
 | Hash Life     | 177923 |  70650 |
 
-#+ATTR_LATEX: :width 9cm
+#+ATTR_LATEX: :height 9cm
 #+CAPTION:showing a visualisation of the data above
-[[/home/mj/Pictures/screenshots/2024-04-06-19:44:46.png]]
+[[./figures/golly_graph.png]]
 
 * conclusions
 ** further work
