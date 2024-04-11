@@ -1,4 +1,4 @@
-% Created 2024-04-09 Tue 17:13
+% Created 2024-04-11 Thu 16:32
 % Intended LaTeX compiler: pdflatex
 \documentclass[11pt]{article}
 \usepackage[utf8]{inputenc}
@@ -24,25 +24,25 @@
 
 \clearpage
 
-
-
 \section{introduction}
-\label{sec:org4045e19}
+\label{sec:org122d799}
+Cellular Automata are an integral part of the field of computational science and have been used to simulate discrete physics, traffic planning and self replicating systems. It was made widely popular by John Conway in 1970, through his Game of Life. Cellular automata simulation is an interesting problem as it is the computation of a simple operation millions of times, where each calculation in a given timestep is self-contained. I am proposing a method of generating a compute shader to represent any cellular automaton of a given syntax. This allows computing of said automaton using the parallel processing capabilities of the GPU, therefore significantly speeding up the simulation. This is a complex system that intertwines language parsing, texture optimization, graphics programming, and computational science.
+
 \section{technical background}
-\label{sec:org0887796}
+\label{sec:orgba37fdb}
 \subsection{cellular automaton}
-\label{sec:org3c7b556}
+\label{sec:orgac94838}
 Cellular automaton is a model of computation, defined as a set of states, a grid of cells each in a given state, and a transition function. Each cell typically has a neighborhood normally either the Moore neighborhood (the 8 surrounding cells) or the Von Neumann neighborhood (the 4 surrounding orthogonal cells). Some common automaton are game of life and Brian's brain. This paper focuses on wolframian cellular automaton which means that cells cannot move from one cell to the next much like how they do in a falling sand simulation. Cellular automaton have a number of real world applications from medicine to physics to city planning
 \subsection{compute shaders}
-\label{sec:org359db91}
+\label{sec:org9ebc839}
 The GPU has hundreds of cores and specializes in highly parrellizable tasks such as rendering and physics.In graphics programming traditionally you have the standard rendering pipeline involving vertex, fragment and geometry shaders, each with specified inputs and outputs, however there is another pipeline which is the compute shader, it has no inputs and outputs, but it can access and modify memory you bind to it. The use of a compute shader is to perform simple computations on a huge scale, such as matrix multiplication.
 \subsection{GLSL}
-\label{sec:orga4306d7}
+\label{sec:orge8f0297}
 The OpenGL Shading Language is high level shading language with C based syntax, typically most shader programming will be written in this and then compiled at runtime to GPU machine code depending on the architecture, GLSL is strongly typed and has a large standard library with a large amount of noise functions and mathematical functions. It is built around having easy manipulation of vectors and matrices and represents alot of data in that form, be it colours or positions. The largest difference between GPU programming and CPU programming is the poor performance you get from branch operations, The GPU excells at doing similar operations on large sets of data using many threads. Due to this its often its easier to dispatch more threads to lower the number of conditionals your system has, this is relevant when i discuss neighbor loading.
 \section{requirements}
-\label{sec:orga4c06e4}
+\label{sec:org859a163}
 \subsection{functional}
-\label{sec:orgd14fa38}
+\label{sec:orge621d11}
 \begin{itemize}
 \item visual simulation of cellular automata
 \begin{itemize}
@@ -63,7 +63,7 @@ The OpenGL Shading Language is high level shading language with C based syntax, 
 \item speed is very important
 \end{itemize}
 \subsection{non-functional}
-\label{sec:org1d29299}
+\label{sec:org87aa682}
 \begin{itemize}
 \item ca syntax must be understandable by humans
 \item a human should be able to explain what a ca does based off its syntax
@@ -77,9 +77,9 @@ The OpenGL Shading Language is high level shading language with C based syntax, 
 \end{itemize}
 \end{itemize}
 \section{overview of the design}
-\label{sec:orgd3a9324}
+\label{sec:orgcdda8bf}
 \subsection{runtime}
-\label{sec:org884c633}
+\label{sec:orgfbd04ee}
 the runtime system is simple, we use the compute shader to update the world grid, then the fragment shader to push that to the screen, then input is handled and we do the relevant tasks, such as modifying view-port variables or reparsing and compiling the shaders, we use a double buffering approach to ensure effective writes and reads under parallelization and as each cell should be seemingly updated using its neighbors from the same timestep.
 \begin{figure}[htbp]
 \centering
@@ -88,9 +88,9 @@ the runtime system is simple, we use the compute shader to update the world grid
 \end{figure}
 
 \subsection{proposed general syntax}
-\label{sec:org23e687b}
+\label{sec:org598a1d8}
 \subsubsection{definition}
-\label{sec:org7cc535c}
+\label{sec:orga0ec495}
 \begin{verbatim}
 grammar CAsyntax;
 prog: definition ';' law ';';
@@ -131,7 +131,7 @@ WS: [ \t\r\n] -> skip;
 \end{verbatim}
 
 \subsubsection{using life as an example}
-\label{sec:org62ae86f}
+\label{sec:orge70c63a}
 game of life is defined in this syntax as
 \begin{verbatim}
 let dead, #000000;
@@ -150,34 +150,49 @@ this is divided into two parts the definitions, and the laws. The definitions ar
 \end{figure}
 
 \subsubsection{reasoning}
-\label{sec:orgdfea3a6}
+\label{sec:orgb31776f}
 The given definition of a cellular automaton was a list of states and a list of rules, the states are defined in the definitions part of the program and the rules are defined in the ``laws'' part of the program. Laws are constructed to be capable of most needs of a cellular automaton, such as neighborhood calculations; probabilistic reasoning; comparisons; simple unconditional transitions.
 \subsubsection{capabilities}
-\label{sec:orgbb29ad9}
+\label{sec:org1a09b5b}
 Truant is capable of simulating any cellular automata wherein the neighbors are interacted in the form of a Moore or Von Neumann neighborhood, this includes any lifelike simulation, but excludes edge detection and langtons ant. Due to each cell transitioning to one state to another and the individual states not moving, it cannot run physics simulation.
 \section{implementation}
-\label{sec:org0853f40}
+\label{sec:org2002684}
 \subsection{parser}
-\label{sec:org3ba17b5}
+\label{sec:org695dd84}
 To parse a .ca file Truant uses antlr to generate a parse-tree, this tree is then navigated and through this navigation the shader code is produced. To generate the fragment shader it only needs to parse the state definitions which is relatively simple. Truant generates the compute shader by first expanding each law to its leaf node and then sorting them into a priority queue, to which they are converted into GLSL code one by one in order of ascending state value, this is done as you cannot have multiple case statements of the same case, so every transition from one state needs to be conglomerated. Each rule is turned into a conditional assignment using the ? operator, this is preferable over nested ifs as it allows easier logical formatting of the code as any rule aims to assign a state to a cell. It also allows clear separation of conditionals and values with relatively simple parsing.
 \subsection{loader}
-\label{sec:org0c8284a}
+\label{sec:org3f01ea0}
 The Generated shaders get woven into a template and then compiled, if they don't compile properly the shader program will not be updated, The program then binds the appropriate data and prepares it for dispatch. This process is not particularly complicated but is tedious and needs to be verbose enough to inform the user but not too verbose as to overwhelm them. The compromise met I have found to be good, the generated shaders can be printed to stdout for better debugging if the error messages do not suffice.
 \subsection{shader dispatch}
-\label{sec:orgc1ba6e8}
+\label{sec:org6d9a03a}
 Compute Shaders are dispatched in 3d, with 3d groups. These groups can share memory and cooperate, Truant uses a group size of 32x32x1. There are two textures utilized in each compute step, one for reading and one for writing, these are switched each frame to minimize time copying data from one texture to the other. After the compute shader has run for the current automaton step, the written texture is passed to the fragment shader to display to the screen. By just moving the texture around we minimize time wasted sending GPU data to the CPU and vise versa.
 \subsection{optimizations}
-\label{sec:orgd0f7a2b}
+\label{sec:orgd53a987}
 \subsubsection{power of parallelization}
-\label{sec:orgc9b0a56}
+\label{sec:orgb8ca857}
 when updating a cellular automaton you do a similar calculation on each cell, compute the neighbors and then change the state, which is very simple to parallelize, the CPU only has a few cores limiting possible parallelization, though CPU oriented CA solvers like [insert solver here] have found significant success, i believe with a different approach we can do better
 \subsubsection{the GPU}
-\label{sec:org1819391}
+\label{sec:orgc21ff12}
 The GPU is typically used for problems which is doing a similar operation on a large set of data over and over, such as matrix multiplication or ray-tracing and graphics calculations. We can leverage this to do cellular automaton computation. Typically most shader programs have clear inputs and outputs, such as fragment or vertex shaders. Compute shaders though can have any input they are bound to and can manipulate this data in any way its allowed, for our use case we use a compute shader to manipulate a texture representing the cell grid
 \clearpage
 \subsubsection{neighbor loading}
-\label{sec:org1f2b4c1}
+\label{sec:org442e982}
 Assuming each cell is looking at its moore neighborhood and itself, this is 9 texture reads per cell, possibly more if multiple neighborhoods are checked. This can be greatly minimized by having each cell read the memory at its location and then let the other cells in its compute group view this memory. This though requires you to check if a cell being read is in the compute group shared memory and if not load it from the texture, the overhead on this due to the fact it requires branching though leads to negligable gains. By only computing the cells with all its neighbors being in the group you can avoid having to check if the cell being queried is in the shared memory. This means each compute group of 32x32 computes only 30x30 cells, so some cells are in multiple compute groups as edges cells in one group and computed cells in another. The overhead of loading the 124 edge cells not computed per group is minimal due to the low time taken for the thread to load data from a texture and then immideitly exit. This process leads to each cell being read from the texture \(\frac{32^2}{30^2} = 1.137\) times on average instead of 9 times (best case without this optimization).
+
+m is time to check shared memory, b is time lost due to branching, t is time for data to be read from a texture
+\(m \approx 0, b<t\)
+
+\begin{center}
+\begin{tabular}{ll}
+algorithm & time\\[0pt]
+\hline
+no optimization & \(9t\)\\[0pt]
+branching best case & \(t + 8(b+m)\)\\[0pt]
+branching medium case & \(t + 5(b+m) + 2(b+t)\)\\[0pt]
+branching worst case & \(t + 2(b+m) + 5(b+t)\)\\[0pt]
+load edges & \((\frac{32^2}{30^2})*(t + 8m)\)\\[0pt]
+\end{tabular}
+\end{center}
 
 \begin{figure}[htbp]
 \centering
@@ -185,17 +200,17 @@ Assuming each cell is looking at its moore neighborhood and itself, this is 9 te
 \caption{visualisation of a 32x32 compute group with the white cells being the cells computed and the gray cells being cells only used to load their state into shared memory}
 \end{figure}
 \subsubsection{texture management}
-\label{sec:org9c30127}
+\label{sec:org8f90168}
 the texture is grayscale 8 bit 1920x1080, allowing the values to go between 0 and 255, limiting the max number of states, the low bytes per cell allow loading data from a texture to be very quick, optimizing the automaton further. We have textures for the grid and whether or not a cell (or one nearby) has been modified, which are both double buffered allowing reading and writing to be done and not affect each-other in a single step. The textures remain on the GPU and are bound to the compute and fragment shaders via pointers to GPU memory, this limiting of communication greatly increases speed as transferring data back and forth generally is a huge bottleneck.
 
 \section{evaluation}
-\label{sec:org4557641}
+\label{sec:orgd960c45}
 \subsection{usability}
-\label{sec:org903cda2}
+\label{sec:org1d6599f}
 \subsection{speed}
-\label{sec:org6bedc8a}
+\label{sec:orgf5ed07a}
 \subsubsection{test parameters}
-\label{sec:org9559997}
+\label{sec:org285dde1}
 the best comparison for speed is golly, which is a open source cross platform application for exploring cellular automata \cite{GollyHomepage} it contains a large set of predefined patters and is capable of running a great number of cellular automata\cite{LifeCellular}, It is generally considered the to have state of the art performance and range\cite{LifeWikiGolly}. Due to the majority of other applications being relitively much worse due to not supporting the hashlife algorithm which is very fast\cite{Hashlife}. The aim was to test against a set of cellular automaton both Golly and Truant can run, chosen were
 \begin{itemize}
 \item Game of Life (Quicklife implementation), as it is a standard
@@ -208,7 +223,7 @@ the best comparison for speed is golly, which is a open source cross platform ap
 The metric of comparison for each solution will be the amount of iterations it can do in 20 seconds, which should be enough time to lead to stability and therin possible optimization
 
 \subsubsection{test results}
-\label{sec:org0d64ebe}
+\label{sec:org424c81e}
 \begin{center}
 \begin{tabular}{lrr}
 Simulation & Truant & Golly\\[0pt]
@@ -228,9 +243,9 @@ Hash Life & 177923 & 70650\\[0pt]
 \end{figure}
 
 \section{conclusions}
-\label{sec:org1db85e6}
+\label{sec:org9181551}
 \subsection{further work}
-\label{sec:orgeffaa90}
+\label{sec:org3b75ca5}
 I would like to implement variable neighborhoods, with variable sizes and weights, I would go about this by allowing a user to input a image which would be turned into a neighborhood, each pixel corresponding to a weight. This would lead to plausibly having to rework how I am doing my optimized neighbor loading, plausibly turning it off if the user is loading a larger than 3x3 neighborhood. Furthermore I would like to integrate fuzzy states, this would be done by changing the texture to a 8 bit float rgba texture, leaving the r value for the regular states and then having up to 3 fuzzy states, this would lead to a decent amount of reworking of the shader parsing process though. Finally having other representations for cellular automaton would be nice such as \href{https://github.com/supposedly/nutshell}{nutshell} or \href{https://conwaylife.com/wiki/List\_of\_Life-like\_rules}{BX/SY} format, often used for life like rules.
 Overall I am very happy with how Truant turned out and my research into both cellular automata and graphics programming on the way.
 \printbibliography

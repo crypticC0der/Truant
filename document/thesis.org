@@ -3,12 +3,16 @@
 #+bibliography: thesis.bib
 \clearpage
 
-
-
 * introduction
+Cellular Automata are an integral part of the field of computational science, widely popularized by John Conway in 1970 through his Game of Life, and have been used to simulate discrete physics, traffic planning and self replicating systems. Cellular automata simulation is an interesting problem as it is the computation of a simple operation millions of times, where each calculation in a given timestep is self-contained. I am proposing a method of generating a compute shader to represent any cellular automaton of a given syntax. This allows computing of said automaton using the parallel processing capabilities of the GPU, therefore significantly speeding up the simulation. This is a complex system that intertwines language parsing, texture optimization, graphics programming, and computational science.
+
 * technical background
 ** cellular automaton
-Cellular automaton is a model of computation, defined as a set of states, a grid of cells each in a given state, and a transition function. Each cell typically has a neighborhood normally either the Moore neighborhood (the 8 surrounding cells) or the Von Neumann neighborhood (the 4 surrounding orthogonal cells). Some common automaton are game of life and Brian's brain. This paper focuses on wolframian cellular automaton which means that cells cannot move from one cell to the next much like how they do in a falling sand simulation. Cellular automaton have a number of real world applications from medicine to physics to city planning
+Cellular automata is a field of computational science, it involves simulating a grid of discrete cells, each with a state from a set of states. The grid updates due to a transition function which typically involves operations over the neighboring cells for a given discrete cell, which are referred to as its neighborhood, leading to a modification of the state of the cell in question. This typically is either a Moore neighborhood (the 8 surrounding cells) or a Von Neumann neighborhood (the 4 surrounding orthogonal cells). There are a wide ranges of uses of cellular automaton, from self replicating systems (the original 1940s use case) to medicine, physics simulation and city planning. Cellular automata is incredily interesting as it lends itself to parallel computing very easily by being a millions of similar computations all self contained. The problem has been approached by a great number of computer scientists as a hobby and as research. There are a number of algorithms to compute specific automata very quickly especially in a large grid, such as HashLife which takes advantage of the self similar structures in game of life.
+
+Typically when Cellular Automata is talked about normally we discuss a small amount of particularly interesting algorithms, such as game of life which is both turing complete and can lead to somewhat complex systems while being quite simple. Game of life has only two states, alive and dead. The rules for game of life are simple, a dead cell becomes alive if it has 3 neighbors, an alive cell dies of loneliness with under 2 neighbors, and dies of overpopulation with more than 3 neighbors. Brians brain is another Cellular automata of note, due to its rapid growth in the size of its structures and it having more than simply an alive and a dead cell. It has 3 states, off, on and dying. Off cells become on if they have 2 on neighbors, on cells always become dying and dying cells always become off. Cellular Automata can also be probalistic which is awkward for alot of optimization as it means they have to do the checks for each cell and not just a select few which are updating in the previous timestep. One such cellular automata is forest fire, which aims to simulate the spreading of fire and the regrowth of trees. This contains 3 states, ground, fire and tree. Fire spawns on trees and trees grow from ground randomly, the only other rule is that if a tree has fire anywhere in its neighborhood it will turn to fire. This leads to interesting visual stimuli and a somewhat accurate simulation in some cases.
+
+There are a great many types of cellular automata, I will be focusing primarily on discrete cellular automata built around a state transition table with either a moore neighborhood. There are celullar automaton that do not fit this description such as powder simulations (showing off reactions between various chemicals) and fuzzy cellular automata such as lenia (a continous version of the game of life, that can represent much more interesting lifeforms). My reasoning for this choice is that by limiting myself to this (large) subset I can allow myself to design my systems around statements that are true for a majority but not all cellular automata, such as cells being unable to move from one grid position to another, or that a cell can only have one state and the state is signified by a single value.
 ** compute shaders
 The GPU has hundreds of cores and specializes in highly parrellizable tasks such as rendering and physics.In graphics programming traditionally you have the standard rendering pipeline involving vertex, fragment and geometry shaders, each with specified inputs and outputs, however there is another pipeline which is the compute shader, it has no inputs and outputs, but it can access and modify memory you bind to it. The use of a compute shader is to perform simple computations on a huge scale, such as matrix multiplication.
 ** GLSL
@@ -120,6 +124,17 @@ The GPU is typically used for problems which is doing a similar operation on a l
 *** neighbor loading
 Assuming each cell is looking at its moore neighborhood and itself, this is 9 texture reads per cell, possibly more if multiple neighborhoods are checked. This can be greatly minimized by having each cell read the memory at its location and then let the other cells in its compute group view this memory. This though requires you to check if a cell being read is in the compute group shared memory and if not load it from the texture, the overhead on this due to the fact it requires branching though leads to negligable gains. By only computing the cells with all its neighbors being in the group you can avoid having to check if the cell being queried is in the shared memory. This means each compute group of 32x32 computes only 30x30 cells, so some cells are in multiple compute groups as edges cells in one group and computed cells in another. The overhead of loading the 124 edge cells not computed per group is minimal due to the low time taken for the thread to load data from a texture and then immideitly exit. This process leads to each cell being read from the texture $\frac{32^2}{30^2} = 1.137$ times on average instead of 9 times (best case without this optimization).
 
+m is time to check shared memory, b is time lost due to branching, t is time for data to be read from a texture
+$m \approx 0, b<t$
+
+| algorithm             | time                           |
+|-----------------------+--------------------------------|
+| no optimization       | $9t$                           |
+| branching best case   | $t + 8(b+m)$                   |
+| branching medium case | $t + 5(b+m) + 2(b+t)$          |
+| branching worst case  | $t + 2(b+m) + 5(b+t)$          |
+| load edges            | $(\frac{32^2}{30^2})*(t + 8m)$ |
+
 #+ATTR_LATEX: :height 6cm
 #+CAPTION: visualisation of a 32x32 compute group with the white cells being the cells computed and the gray cells being cells only used to load their state into shared memory
 [[./figures/group_visualisation.png]]
@@ -128,6 +143,8 @@ the texture is grayscale 8 bit 1920x1080, allowing the values to go between 0 an
 
 * evaluation
 ** usability
+*** user interface
+*** interacting with ca files
 ** speed
 *** test parameters
 the best comparison for speed is golly, which is a open source cross platform application for exploring cellular automata [cite/oxford:@GollyHomepage] it contains a large set of predefined patters and is capable of running a great number of cellular automata[cite:@LifeCellular], It is generally considered the to have state of the art performance and range[cite:@LifeWikiGolly]. Due to the majority of other applications being relitively much worse due to not supporting the hashlife algorithm which is very fast[cite:@Hashlife]. The aim was to test against a set of cellular automaton both Golly and Truant can run, chosen were
