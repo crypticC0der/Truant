@@ -57,6 +57,11 @@ Love2d is a graphics api which is used along side lua-jit, a branch of lua capab
 *** shader test
 Implementing a simple game of life using a compute shader was awkward but showed significant promise, and with minimal effort I was able to modify the shader code to run other automata. This proved to me that a system capable of representing a cellular automaton through a compute shader, would be capable of both efficency and have good coverage over a wide variety of cellular automata.
 ** Truant
+The program, Truant, is designed to be capable of a large variety of simulations, to be programmed with relative ease, It uses a mix of C++ and GLSL code and is built with optimization and usability both in mind throughout. It went through multiple design processess and is a thoroughly complex internally, but outwardly simple program. The user interface is a simle screen showing the world state, allowing the user to navigate it and maniuplate it with intuative keyboard controls. More sophisticated commands are handled using the terminal in which truant is being ran, such as switching automata at runtime. Truant has variable verbocity, capable of outputting any significant information the user isnt traditionally presented with including the internal shaders and various metadata textures.
+
+The language is designed to be built around how one would describe the automata, and truant allows loading from disk so the user can use their personal editor of choice. Due to using antlr as a means of representing the language and the fact that the BNF for the language is provided, the user could generate syntax highlighting for common editors using the g4 file explaining the grammar.
+
+Truant is designed to be easy and hide its complexity from the user allowing them to modify and reasearch cellular automata with relative ease and a minimal learning curve.
 *** runtime
 The runtime system is simple, we use the compute shader to update the world grid, then the fragment shader to push that to the screen, then input is handled and we do the relevant tasks, such as modifying view-port variables or reparsing and compiling the shaders, we use a double buffering approach to ensure effective writes and reads under parallelization and as each cell should be seemingly updated using its neighbors from the same timestep.
 #+CAPTION: flowchart of the main design
@@ -126,7 +131,6 @@ I iterated on a number of approaches allowing a user to build up a cellular auto
 **** capabilities
 The program is capable of simulating any cellular automata wherein the neighbors are interacted in the form of a Moore or Von Neumann neighborhood, this includes any lifelike simulation, but excludes non discrete cellular automata and langtons ant. Due to each cell transitioning to one state to another and the individual states not moving, it cannot run discrete physics simulations. It can though do probabilistic and multi state cellular automtata, which is better than most other general purpose cellular automaton solvers[cite golly].
 \clearpage
-*** design of generated shaders
 * implementation
 ** initialization
 Before any processing or parsing or anything interesting has to happen, the program, Truant, has to intialise the OpenGL context, initialize the texture an bind them properly to the right image data. It also has to load the world state from a png using libpng and write that to the gpu memory. Truant also needs to bind various textures to the shaders, initialise the window, finally at this point it can start dealing with the actual problem at hand, generating and simulating compute shaders to represent cellular automata.
@@ -176,7 +180,9 @@ The textures themselves are kept on the GPU memory wherever possible, the only t
 
 \clearpage
 *** the compute group problem
-Alot of these optimizations
+A significant amount of the optimizations discussed lead to early exiting of single threads doing unneccicary calculations, especially the update active cells optimization. The problem with this is how compute groups work, each shader invocation is in a group of 32x32 invocations which is called a compute group. The compute group can work together both sharing memory easily[cite], and coordinating where they are within their computation [cite]. This allows for problems to be solved efficently and more interesting solutions to develop, though it comes with a downside. Each thread handling a single invocation, is unable to do work on other invocation until the entire group is finished computing [cite]. This means even if 1023 of the 1024 invocations finish immideitly, they will still be waiting for the final invocation to finish stopping them from using their processing power elsewhere. Ergo the single most important invocation is the slowest one, so making optimizations to make things faster in a majoirty of cases but slower in the worst case often leads to decreases in performace. This is why the branching implementation of the neighborhood loading optimization was a degredation to performace due to how bad the worst case was.
+
+This is a problem you have to keep in mind while programming with a large compute group and addressing this somehow could lead to significant performance gains.
 * evaluation
 ** usability
 *** test setup
