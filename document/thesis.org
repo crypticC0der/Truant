@@ -48,14 +48,22 @@ The OpenGL Shading Language (GLSL) is high level shading language with C based s
   - the user must be able to move around the plane the automaton is rendered on
   - the user must be able to build a simple flier in Conway's game of life
 \clearpage
-* overview of the design
-** runtime
-the runtime system is simple, we use the compute shader to update the world grid, then the fragment shader to push that to the screen, then input is handled and we do the relevant tasks, such as modifying view-port variables or reparsing and compiling the shaders, we use a double buffering approach to ensure effective writes and reads under parallelization and as each cell should be seemingly updated using its neighbors from the same timestep.
+* design
+** Prototypes
+*** C
+Initially i built a simple program to update and visualise a simulation of game of life in C, using ascii graphics. This was fast but I quickly realised it was incapable of being able to compile a user defined function to manage state transitons. This was an issue as it failed to fulfil a significant portion of the requirements. The performace was also poor in larger grids, which could be offset by multithreading but not significantly enough.
+*** love2d
+Love2d is a graphics api which is used along side lua-jit, a branch of lua capable of just in time compilation [cite]. This ment the user could give a function in terms of a string, which would be compiled and then be able to be used alongside the rest of the program. This fared well enough and allowed me to implement multiple automata in a simple enough way, showing promise, but again performance was poor. I was running it with a grid about 16 times smaller than I wanted at only 15 frames per second. Even though it only single threaded, the performace was just not good enough as if i was using all 16 threads my computer has, it would only be able to run the full grid at ~15 frames, in the best case.
+*** shader test
+Implementing a simple game of life using a compute shader was awkward but showed significant promise, and with minimal effort I was able to modify the shader code to run other automata. This proved to me that a system capable of representing a cellular automaton through a compute shader, would be capable of both efficency and have good coverage over a wide variety of cellular automata.
+** Truant
+*** runtime
+The runtime system is simple, we use the compute shader to update the world grid, then the fragment shader to push that to the screen, then input is handled and we do the relevant tasks, such as modifying view-port variables or reparsing and compiling the shaders, we use a double buffering approach to ensure effective writes and reads under parallelization and as each cell should be seemingly updated using its neighbors from the same timestep.
 #+CAPTION: flowchart of the main design
 [[./figures/flowchart.png]]
 
-** proposed general syntax
-*** definition
+*** proposed general syntax
+**** definition
 #+begin_src antlr
 grammar CAsyntax;
 prog: definition ';' law ';';
@@ -95,7 +103,7 @@ REAL: INTEGER '.' [0-9]+;
 WS: [ \t\r\n] -> skip;
 #+end_src
 
-*** using life as an example
+**** using life as an example
 game of life is defined in this syntax as
 #+begin_src prog
 let dead, #000000;
@@ -111,14 +119,14 @@ this is divided into two parts the definitions, and the laws. The definitions ar
 #+CAPTION:the parse tree for game of life
 [[./figures/life_parse_tree.png]]
 
-*** reasoning
+**** reasoning
 The given definition of a cellular automaton was a list of states and a transition table with states changing to other states given rules, the states are defined in the definitions part of the program and the rules are defined in the "laws" part of the program. Laws are constructed to be capable of most needs of a cellular automaton, such as neighborhood calculations; probabilistic reasoning; comparisons; simple unconditional transitions.
 
 I iterated on a number of approaches allowing a user to build up a cellular automata from a set of values and conditions and syntactic elements such as definitions and laws. Initially I took inspiration in a scratch like system wherin you build a complex system out of blocks and puzzle peices. Eventually when looking at the internal representations of how I was planning on structuring this I realised it would be easier to design and better for the user to make a language. The language was designed and iterated on a few times until I was satisfied it had good coverage and compatibility with a large amount of cellular automata.
-*** capabilities
+**** capabilities
 The program is capable of simulating any cellular automata wherein the neighbors are interacted in the form of a Moore or Von Neumann neighborhood, this includes any lifelike simulation, but excludes non discrete cellular automata and langtons ant. Due to each cell transitioning to one state to another and the individual states not moving, it cannot run discrete physics simulations. It can though do probabilistic and multi state cellular automtata, which is better than most other general purpose cellular automaton solvers[cite golly].
 \clearpage
-** design of generated shaders
+*** design of generated shaders
 * implementation
 ** initialization
 Before any processing or parsing or anything interesting has to happen, the program, Truant, has to intialise the OpenGL context, initialize the texture an bind them properly to the right image data. It also has to load the world state from a png using libpng and write that to the gpu memory. Truant also needs to bind various textures to the shaders, initialise the window, finally at this point it can start dealing with the actual problem at hand, generating and simulating compute shaders to represent cellular automata.
