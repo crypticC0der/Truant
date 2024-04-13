@@ -187,7 +187,27 @@ This is a problem you have to keep in mind while programming with a large comput
 ** usability
 *** test setup
 **** methodology
+The test was divided into two parts:
+- User Interface
+  How well can a person intuit the controls for navigation and manipulation of the world state. This was done by asking the user to complete a set of tasks increasing in difficulty and specificity and measuring the time taken. The tasks were as follows:
+  1) Move around
+  2) Zoom out
+  3) Pause
+  4) Edit the state of some cells
+  5) Load the file at ~"grammar/brian.ca"~
+
+  These tasks span a combination of simple user controls which are common in a wide variety of applications, to ones more specific and less intuative.
+
+- Syntax Understanding
+  Can an individal familiar with basic computer science understand the grammar of a ca file. We see this by asking for them to complete two tasks and measuring their performance, the two tasks testing different aspects of cellular automata understanding. These were as follows:
+  1) Interpreation of a .ca file
+    The file chosen was ~"grammar/rps.ca"~, This file represents the cellular automata "rock paper scissors" visualising cells of 3 types each one overwriting one other given enough of it in the neighborhood. This is a cellular automata even those familiar with the field will probably be unaware of meaning the user will have to interpret its functionality from the file, making it good for this test.
+  2) Write a ca file for the automaton High Life, given the ca file for brains brain, the language specification and a textual description of the automaton.
+    High life is a cellular automaton, which is quite simple, but with conditions for the transitioning that require being built up off a combination of simpler conditions. It also is visually plesant making a nice reward for when successfully developed. The test subject was able to use and test their automata as many times as they needed, making ample use of the syntax errors Truant will provide if the ca file doesnt compile properly.
 **** ethical concerns
+The test subjects were made of my peers, who will remain anonmyous, they were presented with the option to do it or not, and were given a safe comfortable enviroment to do the test in, which they were told they could opt out of at any point. They were informed of the expected duration of the two parts of the test (10m maxiumum, 30m maximum) and were provided with refreshments throughout. The test subjects were also offered a break following a completion of the first task.
+
+Due to the consideration put into their comfort and willing participation throughout the test, all test subjects involved reported that "it was a positive experience", which they found "intuative and comfortable".
 *** results
 **** user interface
 **** interacting with ca files
