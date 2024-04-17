@@ -2,7 +2,6 @@
 #+author: MJ Ponsonby
 #+bibliography: thesis.bib
 #+OPTIONS: H:6
-\clearpage
 
 * Introduction
 Cellular Automata are an integral part of the field of computational science, widely popularised by John Conway in 1970 through his Game of Life, and have been used to simulate discrete physics, traffic planning and self replicating systems. Cellular automata simulation is an interesting problem as it is the computation of a simple operation millions of times, where each calculation in a given time-step is self-contained. I am proposing a method of generating a compute shader to represent any cellular automaton of a given syntax. This allows computing of said automaton using the parallel processing capabilities of the GPU, therefore significantly speeding up the simulation. This is a complex system that intertwines language parsing, texture optimisation, graphics programming, and computational science.
@@ -18,8 +17,10 @@ There are a great many types of cellular automata, I will be focusing primarily 
 ** Compute Shaders
 The GPU consists of thousands of small processing cores primarily designed for rendering graphics, which is a calculation featuring similar operations done millions of time in parallel. Typically in graphics programming you have the standard rendering pipeline featuring vertex and fragment shaders. Vertex shaders are intended to interact with the vertices on a given mesh and generate a data structure for the fragment shader to use containing information it requires for its calculation. Typically they are very useful for making procedural animations such as realistic looking oceans or grass. Fragment shaders aim to generate a colour for a given pixel/fragment. They take in the data structure given to them by the vertex shader and output a colour depending on a calculation. Fragment shaders are typically used for lighting calculations or visally animated objects. There are other shaders in the pipeline such as geometry shaders, but they typically aren't used much in standard applications. There is however another pipeline which is just the compute shader dispatch. Compute shaders are excellent at general purpose calculations involving large quantities of data and many computations. This report uses both pipelines, one for rendering and one for simulation.
 
-#CAPTION: The standard rendering pipeline [cite]
-[[https://learn.microsoft.com/en-us/windows/win32/direct3d11/images/d3d11-pipeline-stages.jpg]]
+#+CAPTION: The standard rendering pipeline [cite]
+#+ATTR_LATEX: :float nil :height 6cm
+[[./figures/OpenGL_Pipeline.jpg]]
+[[http://web.cs.wpi.edu/~matt/courses/cs563/talks/OpenGL_Presentation/OpenGL_Presentation.html]]
 
 Compute shaders are dispatched in work groups, each group includes multiple shader invocations which are ran in parallel, the groups are arranged in 3 dimensions, we will only use 2 dimensions, and are capable of having up to 1024 members. The invocations in a group can co-ordinate, though sharing memory or waiting for other members in the group to do certain tasks. A group only finishes when every invocation in it has finished, effectively meaning that the worst case in the group is the one that matters most. Another main difference from CPU programming is how the GPU has a separate memory hierarchy. This includes global memory across all shader invocations, shared memory accessible within the work group (only available with compute shaders), and local memory available only to the one invocation. Compute shaders have a wide range of uses due to their general purpose parallel computation prowess, including matrix multiplications, convolutions, physics simulations and image processing. Any task that can benefit from parallel processing which can also be expressed in a GPU friendly manner is a candidate for improved speed using compute shaders.
 ** GLSL
@@ -55,9 +56,9 @@ The OpenGL Shading Language (GLSL) is high level shading language with C based s
 * Design
 ** Prototypes
 *** C
-Initially i built a simple program to update and visualise a simulation of game of life in C, using ASCII graphics. This was fast but I quickly realised it was incapable of being able to compile a user defined function to manage state transitions. This was an issue as it failed to fulfil a significant portion of the requirements. The performance was also poor in larger grids, which could be offset by multi-threading but not significantly enough.
+Initially I built a simple program to update and visualise a simulation of game of life in C, using ASCII graphics. This was fast but I quickly realised it was incapable of being able to compile a user defined function to manage state transitions. This was an issue as it failed to fulfil a significant portion of the requirements. The performance was also poor in larger grids, which could be offset by multi-threading but not significantly enough.
 *** love2d
-Love2d is a graphics API which is used along side lua-jit, a branch of lua capable of just in time compilation [cite]. This meant the user could give a function in terms of a string, which would be compiled and then be able to be used alongside the rest of the program. This fared well enough and allowed me to implement multiple automata in a simple enough way, showing promise, but again performance was poor. I was running it with a grid about 16 times smaller than I wanted at only 15 frames per second. Even though it only single threaded, the performance was just not good enough as if i was using all 16 threads my computer has, it would only be able to run the full grid at ~15 frames, in the best case.
+Love2d is a graphics API which is used along side lua-jit, a branch of lua capable of just in time compilation [cite]. This meant the user could give a function in terms of a string, which would be compiled and then be able to be used alongside the rest of the program. This fared well enough and allowed me to implement multiple automata in a simple enough way, showing promise, but again performance was poor. I was running it with a grid about 16 times smaller than I wanted at only 15 frames per second. Even though it only single threaded, the performance was just not good enough as if I was using all 16 threads my computer has, it would only be able to run the full grid at ~15 frames, in the best case.
 *** Shader Test
 Implementing a simple game of life using a compute shader was awkward but showed significant promise, and with minimal effort I was able to modify the shader code to run other automata. This proved to me that a system capable of representing a cellular automaton through a compute shader, would be capable of both efficiency and have good coverage over a wide variety of cellular automata.
 ** Truant
@@ -130,7 +131,7 @@ The given definition of a cellular automaton was a list of states and a transiti
 
 I iterated on a number of approaches allowing a user to build up a cellular automata from a set of values and conditions and syntactic elements such as definitions and laws. Initially I took inspiration in a scratch like system wherein you build a complex system out of blocks and puzzle pieces. Eventually when looking at the internal representations of how I was planning on structuring this I realised it would be easier to design and better for the user to make a language. The language was designed and iterated on a few times until I was satisfied it had good coverage and compatibility with a large amount of cellular automata.
 **** Capabilities
-The program is capable of simulating any cellular automata wherein the neighbours are interacted in the form of a Moore or Von Neumann neighbourhood, this includes any lifelike simulation, but excludes non discrete cellular automata and Langton's ant. Due to each cell transitioning to one state to another and the individual states not moving, it cannot run discrete physics simulations. It can though do probabilistic and multi state cellular automata, which is better than most other general purpose cellular automaton solvers[cite golly].
+The program is capable of simulating any cellular automata wherein the neighbours are interacted in the form of a Moore or Von Neumann neighbourhood, this includes any lifelike simulation, but excludes non discrete cellular automata and Langton's ant. Due to each cell transitioning to one state to another and the individual states not moving, it cannot run discrete physics simulations. It can though do probabilistic and multi state cellular automata, which is better than most other general purpose cellular automaton solvers[cite Golly].
 \clearpage
 * Implementation
 ** Overview
@@ -182,9 +183,7 @@ By being able to have 64x36 (2304) workgroups, each with 32x32 (1024) threads we
 *** Neighbour Loading
 Assuming each cell is looking at its Moore neighbourhood and itself, this is 9 texture reads per cell, possibly more if multiple neighbourhoods are checked. This can be greatly minimised by having each cell read the memory at its location and then let the other cells in its compute group view this memory. This though requires you to check if a cell being read is in the compute group shared memory and if not load it from the texture, the overhead on this due to the fact it requires branching though leads to negligible gains. By only computing the cells with all its neighbours being in the group you can avoid having to check if the cell being queried is in the shared memory. This means each compute group of 32x32 computes only 30x30 cells, so some cells are in multiple compute groups as edges cells in one group and computed cells in another. The overhead of loading the 124 edge cells not computed per group is minimal due to the low time taken for the thread to load data from a texture and then immediately exit. This process leads to each cell being read from the texture $\frac{32^2}{30^2} = 1.137$ times on average instead of 9 times (best case without this optimisation).
 
-m is time to check shared memory, b is time lost due to branching, t is time for data to be read from a texture
-$m \approx 0, b<t$
-
+#+CAPTION: Table of time per operation given a level of neighboorhood optimization. Where m is time to check shared memory, b is time lost due to branching operations and t is time for data to be read from a texture. m \approx 0, b<t.
 | algorithm             | time                           |
 |-----------------------+--------------------------------|
 | no optimisation       | $9t$                           |
@@ -221,62 +220,61 @@ The test was divided into two parts:
 
 - Syntax Understanding
   Can an individual familiar with basic computer science understand the grammar of a ca file. this is evaluated by asking for them to complete tasks around both understanding and development of ca files and measuring their performance. The two tasks testing different aspects of cellular automata understanding. These were as follows:
+  
   1) Interpretation of a .ca file
-    The file chosen was ~"grammar/rps.ca"~, This file represents the cellular automata "rock paper scissors" visualising cells of 3 types each one overwriting one other given enough of it in the neighbourhood. This is a cellular automata even those familiar with the field will probably be unaware of meaning the user will have to interpret its functionality from the file, making it good for this test.
-    meow
-#+begin_src
-#grammar/rps.ca
-let initial : 0 , #ffffff;
 
-let r:1 , #ffff00;
-let p:2 , #00ffff;
-let s:3 , #ff00ff;
+    The file chosen was ~"grammar/rps.ca"~ which is listed below. This file represents the cellular automata "rock paper scissors" visualising cells of 3 types each one overwriting one other given enough of it in the neighbourhood. This is a cellular automata even those familiar with the field will probably be unaware of meaning the user will have to interpret its functionality from the file, making it good for this test.
+    \clearpage
+    #+begin_src
+    #grammar/rps.ca
+    let initial : 0 , #ffffff;
+    let r:1 , #ffff00;
+    let p:2 , #00ffff;
+    let s:3 , #ff00ff;
 
-initial -> r if rand < 0.333 else p if rand > 0.5 else s;
-
-r -> p if nm.p > 2;
-p -> s if nm.s > 2;
-s -> r if nm.r > 2;
-#+end_src
+    initial -> r if rand < 0.333 else p if rand > 0.5 else s;
+    r -> p if nm.p > 2;
+    p -> s if nm.s > 2;
+    s -> r if nm.r > 2;
+    #+end_src
 
   2) Write a ca file for the automaton High Life, given the ca file for brains brain, the language specification and a textual description of the automaton.
-    High life is a cellular automaton, which is quite simple, but with conditions for the transitioning that require being built up off a combination of simpler conditions. It also is visually pleasant making a nice reward for when successfully developed. The test subject was able to use and test their automata as many times as they needed, making ample use of the syntax errors Truant will provide if the ca file doesn't compile properly.
+
+     High life is a cellular automaton, which is quite simple, but with conditions for the transitioning that require being built up off a combination of simpler conditions. It also is visually pleasant making a nice reward for when successfully developed. The test subject was able to use and test their automata as many times as they needed, making ample use of the syntax errors Truant will provide if the ca file doesn't compile properly.
 **** Ethical Concerns
 The test subjects were selected from my peers within the university, who will remain anonymous, 3 of them having experience in computer science and all of them having basic understanding of cellular automata. The ones with computer science experience will be marked with a star. They were presented with the option to do it or not, and were given a safe comfortable environment to do the test in, which they were told they could opt out of at any point. They were informed of the expected duration of the two parts of the test (10m maximum, 30m maximum) and were provided with refreshments throughout. The test subjects were also offered a break following a completion of the first task.
 
 Due to the consideration put into their comfort and willing participation throughout the test, all test subjects involved reported that "it was a positive experience", which they found "intuitive and comfortable".
 *** Results
 **** User Interface
+Each user seemed to find most of the controls that are standard in a lot of applications, such as movement and pausing to be trivial. Though they found more complex actions such as loading a file at runtime, which involves the command line to be much less intuitive. This makes sense as there is not much they could do to interpret them given no real guide or manual. This could be easily addressed by including a short list of controls in truants ~ReadMe.md~ file. I am happy though that the majority of commands were easily interpreted though, as you can see in columns 1-5 in table [n].
 #+CAPTION: The time taken in seconds for each user to intuit the control for a specific action
-| User        | Move around | Zoom out | Pause | Edit state | Load a file |
-|-------------+-------------+----------+-------+------------+-------------|
-| Subject 1   |        2.37 |    10.42 |  2.32 |       5.22 |         393 |
-| Subject 2   |        5.24 |    14.53 |  3.58 |       4.82 |         405 |
+| User            | Move around | Zoom out | Pause | Edit state | Load a file |
+|-----------------+-------------+----------+-------+------------+-------------|
+| Subject 1       |        2.37 |    10.42 |  2.32 |       5.22 |         393 |
+| Subject 2       |        5.24 |    14.53 |  3.58 |       4.82 |         405 |
 | Subject 3 \star |         3.2 |      5.9 |  3.48 |       4.73 |         220 |
 | Subject 4 \star |        3.54 |     4.48 |  2.55 |       4.29 |         248 |
 | Subject 5 \star |        4.34 |     9.12 |  2.31 |       5.04 |         135 |
-| Avg         |       3.738 |     8.89 | 2.848 |       4.82 |       280.2 |
-
-Each user seemed to find most of the controls that are standard in a lot of applications, such as movement and pausing to be trivial. Though they found more complex actions such as loading a file at runtime, which involves the command line to be much less intuitive. This makes sense as there is not much they could do to interpret them given no real guide or manual. This could be easily addressed by including a short list of controls in truants ~ReadMe.md~ file. I am happy though that the majority of commands were easily interpreted though, as you can see in columns 1-5 in table [n].
+| Avg             |       3.738 |     8.89 | 2.848 |       4.82 |       280.2 |
 **** Interacting With CA Files
-#+CAPTION: The time taken in seconds for each user to interpret/program a specific ca
-| User        | Interpretation | Programming | Programming involved debugging? |
-|-------------+----------------+-------------+---------------------------------|
-| Subject 1   |             34 |         283 | yes                             |
-| Subject 2   |             28 |         254 | yes                             |
-| Subject 3 \star |             29 |         133 | yes                             |
-| Subject 4 \star |             34 |         145 | yes                             |
-| Subject 5 \star |             22 |          97 | no                              |
-| Avg         |           29.4 |       182.4 |                                 |
-
-Interpretation of a automaton, seemed to be very fast which was good. The time taken for each person to describe it seemed to be simply the time it took for them to explain their thoughts on its action. each user seemed to have minimal struggle translating the rules and definitions in the file to english which means that the language is well presented and simple to read. The programming of the automaton seemed to be much more interesting as Test Subject 1 and 2 seemed to be able to do the task easily enough but had more difficulty with the computational thinking they would need to do. This I believe is due to their lack of computing experience, in constrast to test subjects 3-5 which are all computer science students. The computer science students seemed to complete the task with minimal ease.
+Interpretation of a automaton, seemed to be very fast which was good. The time taken for each person to describe it seemed to be simply the time it took for them to explain their thoughts on its action. each user seemed to have minimal struggle translating the rules and definitions in the file to english which means that the language is well presented and simple to read. The task of programming of the automaton seemed to give more of an indication of how understandable the format is. Test Subject 1 and 2 seemed to be able to do the task easily enough but had more difficulty with the computational thinking they would need to do. This I believe is due to their lack of computing experience, in contrast to test subjects 3-5 which are all computer science students. The computer science students seemed to complete the task with minimal effort.
 
 4 of the subjects within the programming task had errors with the automaton initially produced and they needed to use the error messages provided by Truant to fix the problems. This increased the time taken for them to complete the task as you can see by comparing any of the results in column 3 of table [n] to the time taken for subject 5. While all of the subjects found the error messages provided to be enough to fix their problems, subjects 3 and 4 as computer scientists were able to use them to fix problems in their code faster than subjects 1 and 2. The results from this test seem to very much be that programming an automaton and debugging it is significantly easier with computer programming experience, but still very much doable with ease without.
 
 I am happy with how even without much computer science knowledge subjects 1 and 2 were able to successfully complete each task within a timeframe acceptable. This means that Truant and the ca file syntax are capable of being used regardless of computer science experience, though it does help.
+#+CAPTION: The time taken in seconds for each user to interpret/program a specific ca
+| User            | Interpretation | Programming | Programming involved debugging? |
+|-----------------+----------------+-------------+---------------------------------|
+| Subject 1       |             34 |         283 | yes                             |
+| Subject 2       |             28 |         254 | yes                             |
+| Subject 3 \star |             29 |         133 | yes                             |
+| Subject 4 \star |             34 |         145 | yes                             |
+| Subject 5 \star |             22 |          97 | no                              |
+| Avg             |           29.4 |       182.4 |                                 |
 ** Speed
 *** Test Parameters
-the best comparison for speed is golly, which is a open source cross platform application for exploring cellular automata [cite/oxford:@GollyHomepage] it contains a large set of predefined patters and is capable of running a great number of cellular automata[cite:@LifeCellular], It is generally considered the to have state of the art performance and has a good range of cellular automata it can run[cite:@LifeWikiGolly]. Another strong reason to use golly as a comparison is as it is capable of computing game of life using the HashLife algorithm which is able to find patterns in the world and solve them efficiently [cite:@Hashlife]. The aim was to test against a set of cellular automaton both Golly and Truant can run, chosen were:
+In this test I am to compare Truant in speed to other applications that aim to simulate cellular automata quickly. The comparison chosen is Golly, which is a open source cross platform application for exploring cellular automata [cite/oxford:@GollyHomepage]. It contains a large set of predefined patters and is capable of running a great number of cellular automata[cite:@LifeCellular]. Golly is generally considered the to have state of the art performance and has a good range of cellular automata it can run[cite:@LifeWikiGolly]. Another strong reason to use Golly as a comparison is as it is capable of computing game of life using the HashLife algorithm which is able to find patterns in the world and solve them efficiently [cite:@Hashlife]. The aim was to test against a set of cellular automaton both Golly and Truant can run, chosen were:
 - Game of Life (QuickLife implementation), as it is a standard
 - Brian's Brain, due to it being chaotic and multi state
 - Day/Night, due to it leading to large stable areas that can be optimised
@@ -300,33 +298,31 @@ I would have liked to include a probabilistic cellular automaton, such as forres
 | GPU        | AMD ATI Radeon RX Vega 56/64     |
 | Memory     | 15937MiB                         |
 *** Test Results
+The reason 20 seconds was chosen for the time until termination was as it gives enough time to lead to stability and therein possible optimisations. Most of these automaton converge to a sparse world grid and large repeating stable patterns which a number of commonly used optimizations and the HashLife algorithm can take significant advantage of [cite:@Hashlife].
 
+This is clear proof of the speed of Truant as it outperforms Golly in each test case by a factor of 2. Truant seems to specialize in chaotic environments, such as Brian's brain as you can see in figure [n]. This I feel is due to the low cost of evaluating all of the cells within the grid. The gains of more sparse simulations like Day/Night having only a small subset of the cells that need simulation are not as pronounced in Truant compared to Golly. This is due to how in compute groups, if 1023 of the cells finish early the threads will still be waiting for the final cell in the group to be computed. Compared to a non group approach such as CPU multi-threading which Golly uses [cite], when a cell can be skipped the thread can start on the next cell to be computed. This allows Golly to be so fast in automaton which are sparse but not sparse enough for Truant to fully take advantage of due to the compute group problem.
+
+From the data in table [n] you can also reason that both seem to excel in the situations wherein the data is quite spare, arguably Golly's improvements in Day/Night compared to Brian's Brain much outmatch Truants, but Truant still outmatches Golly due to how well suited to the task of cellular automaton simulation the GPU is. Truant typically beats Golly's performance by around 2x which is impressive given its reputation[cite]. All of the differences in performance can be argued as symptoms of the difference in processor architecture the two programs run on.
 #+ATTR_LATEX: :float nil
-#+CAPTION:A table showing the amount of iterations each solver can do within 20 seconds
-| Simulation    | Truant |  Golly |
-|---------------+--------+--------|
-| Game of Life  | 177483 |  59564 |
-| Brian's Brain | 149476 |    657 |
-| Day/Night     | 178163 | 100165 |
-| High Life     | 172612 |  74780 |
-| Hash Life     | 177483 |  70650 |
+#+CAPTION:A table showing the number of iterations each solver can do within 20 seconds
+| Simulation    | Truant  | Golly   |
+|---------------+---------+---------|
+| Game of Life  | 177,483 | 59,564  |
+| Brian's Brain | 149,476 | 657     |
+| Day/Night     | 178,163 | 100,165 |
+| High Life     | 172,612 | 74,780  |
+| Hash Life     | 177,483 | 70,650  |
 
 #+ATTR_LATEX: :height 6cm :float nil
 #+CAPTION:Showing a visualisation of the data above
-[[./figures/golly_graph.png]]
-
-The reason 20 seconds was chosen was as it gives enough time to lead to stability and therein possible optimisations due to a sparse world grid and plausibly repeating stable patterns which HashLife can take significant advantage of [cite:@Hashlife].
-
-This is clear proof of the speed of Truant, Truant seems to specialise in chaotic environments, such as Brian's brain as you can see in figure [n]. This I feel is due to the low cost of evaluating all of the cells within the grid. The gains of more sparse simulations like Day/Night and only needing to simulate a small subset of the cells are less than in traditional situations where threads are not dispatched in groups. This is due to how in compute groups, if 1023 of the cells finish early the threads will still be waiting for the final cell in the group to be computed. Compared to a non group approach such as CPU multi-threading which golly uses [cite], when a cell can be skipped the thread can start on the next cell to be computed. This allows golly to be so fast in automaton which are sparse but not sparse enough for Truant to fully take advantage of due to the compute group problem.
-
-From the data in table [n] you can also reason that both seem to excel in the situations wherein the data is quite spare, arguably Golly's improvements in Day/Night compared to Brian's Brain much outmatch Truants, but Truant still outmatches Golly due to how well suited to the task of cellular automaton simulation the GPU is. Truant typically beats Golly's performance by around 2x which is impressive given its reputation. Most of the differences in performance are often symptoms of the difference in processor architecture the two programs run on.
+[[./figures/Golly_graph.png]]
 
 \clearpage
 * Conclusions
 ** Achievements
 Truant has achieved all of the requirements that I set out for it, it is fast, it can solve a majority of problems, it allows exploration of the world grid through easy and intuitive keyboard controls. It also achieved all of the non functional requirements, the test subjects were capable of using it and experimenting with automaton through the CA language Truant interfaces with.
 
-Truant has achieved all of the requirements that i set out of it, in both its visual simulation of complex cellular automata. The simulation is capable of basic user interaction such as movement, zooming pausing and single-step functionality. Truants user interface also allows the user to modify the world state in real time with simple mouse interaction. The test subjects found the means of controlling the simulation and interfacing with the world grid simple.
+Truant has achieved all of the requirements that I set out of it, in both its visual simulation of complex cellular automata. The simulation is capable of basic user interaction such as movement, zooming pausing and single-step functionality. Truants user interface also allows the user to modify the world state in real time with simple mouse interaction. The test subjects found the means of controlling the simulation and interfacing with the world grid simple.
 
 The language is able to represent any automaton of the syntax, which includes both deterministic and probabilistic automaton, the ca language is also able to represent complex rules given the recursive structure of transitions. It can also incorporate calculations over multiple commonly used neighbourhoods such as Moore and Von Neumann. The ca language was also easily understood by the test subjects and they typically didn't struggle to code ca files given a textual language description.
 
