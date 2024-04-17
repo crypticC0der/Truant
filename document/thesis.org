@@ -176,7 +176,9 @@ The function will divide the input string into 2 parts, the 3 letter command wor
 \clearpage
 ** Optimisations
 *** Power Of Parallelisation
-when updating a cellular automaton you do a similar calculation on each cell, compute the neighbours and then change the state, which is very simple to parallelize, the CPU only has a few cores limiting possible parallelisation, though CPU oriented CA solvers like Golly have found significant success[cite], The GPU, as mentioned in the technical background, has a significant amount of cores, traditionally used for graphics processing via vertex and fragment shaders. We can though leverage compute shaders to do a significant amount of the processing for us. These have no clear inputs but can manipulate any memory bound to them. The processing done is much like other shaders is done via runtime compiled GLSL code, capable of a great number of mathematical operations, especially involving vector maths. For our case we bind (mainly) a texture representing the world state to the compute shader, wherein each invocation is associated with a specific cell, which it computes the update for that timestep. This method allows us to greatly take advantage of the GPU's capability of great parallelisation to update the world grid faster than traditionally achievable.
+As mentioned in the introduction and technical background, celular automata are prime candidates for optimization through parallel processing. The cpu has few cores limiting possible parallelisation, though CPU oriented CA solvers like Golly have found significicant success [cite]. The GPU as mentioned in the technical background has a significant number of cores, normally in the thousands. These are built to do graphics processing calculations, utilising fragment and vertex shaders which are specifically designed for small parts of the rendering process. We can though use compute shaders which as mentioned in the technical background are able to do much more general calculations on any bound memory it has access to. We can represent a automata as a GLSL code for a compute shader and then compile it at runtime. This can process a texture representing the world state and output a new texture representing the world step after each cell within has been updated. We can dispatch the shader in a 32x32 workgroup, where we calculate the internal 30x30 cells and discard the edge cells, the reasoning for this is discussed in the neighboorhood loading section. The 32x32 workgroup represents a collection of 32x32 shader invocation threads, working in tandem to process the area of the world grid it represents. we dispatch 64x36 workgroups, so we have enough 30x30 areas to update the world grid. Figure [n] visualises this but with a world size of xxy, a workgroup size of axb, processing the internal (a-2)x(b-2) cells.
+
+By being able to have 64x36 (2304) workgroups, each with 32x32 (1024) threads we are able to process the world grid much faster than is traditionally achiveable with a CPU based approach.
 *** Neighbour Loading
 Assuming each cell is looking at its Moore neighbourhood and itself, this is 9 texture reads per cell, possibly more if multiple neighbourhoods are checked. This can be greatly minimised by having each cell read the memory at its location and then let the other cells in its compute group view this memory. This though requires you to check if a cell being read is in the compute group shared memory and if not load it from the texture, the overhead on this due to the fact it requires branching though leads to negligible gains. By only computing the cells with all its neighbours being in the group you can avoid having to check if the cell being queried is in the shared memory. This means each compute group of 32x32 computes only 30x30 cells, so some cells are in multiple compute groups as edges cells in one group and computed cells in another. The overhead of loading the 124 edge cells not computed per group is minimal due to the low time taken for the thread to load data from a texture and then immediately exit. This process leads to each cell being read from the texture $\frac{32^2}{30^2} = 1.137$ times on average instead of 9 times (best case without this optimisation).
 
@@ -275,7 +277,11 @@ the best comparison for speed is golly, which is a open source cross platform ap
 I would have liked to include a probabilistic cellular automaton, such as forrest fire for further range. Golly sadly doesn't support this [cite] meaning no comparisons can be made. Truant on the other hand does, with minimal loss in speed.
 
 *** Test Machine Specs
-| OS         | Arch Linux x86_64                |
+#+ATTR_LATEX: :float nil
+#+CAPTION:specifications of the computer running the test
+| Property   | Value                            |
+|------------+----------------------------------|
+| OS         | Arch Linux x86\_64               |
 | Host       | B450M DS3H                       |
 | Kernel     | 6.8.2-arch2-1                    |
 | Shell      | zsh 5.9                          |
@@ -286,6 +292,7 @@ I would have liked to include a probabilistic cellular automaton, such as forres
 | Memory     | 15937MiB                         |
 *** Test Results
 
+#+ATTR_LATEX: :float nil
 #+CAPTION:a table showing the amount of iterations each solver can do within 20 seconds
 | Simulation    | Truant |  Golly |
 |---------------+--------+--------|
@@ -295,7 +302,7 @@ I would have liked to include a probabilistic cellular automaton, such as forres
 | High Life     | 172612 |  74780 |
 | Hash Life     | 177483 |  70650 |
 
-#+ATTR_LATEX: :height 9cm
+#+ATTR_LATEX: :height 6cm :float nil
 #+CAPTION:showing a visualisation of the data above
 [[./figures/golly_graph.png]]
 
