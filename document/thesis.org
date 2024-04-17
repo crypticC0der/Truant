@@ -18,7 +18,7 @@ There are a great many types of cellular automata, I will be focusing primarily 
 ** Compute Shaders
 The GPU consists of thousands of small processing cores primarily designed for rendering graphics, which is a calculation featuring similar operations done millions of time in parallel. Typically in graphics programming you have the standard rendering pipeline featuring vertex and fragment shaders. Vertex shaders are intended to interact with the vertices on a given mesh and generate a data structure for the fragment shader to use containing information it requires for its calculation. Typically they are very useful for making procedural animations such as realistic looking oceans or grass. Fragment shaders aim to generate a colour for a given pixel/fragment. They take in the data structure given to them by the vertex shader and output a colour depending on a calculation. Fragment shaders are typically used for lighting calculations or visally animated objects. There are other shaders in the pipeline such as geometry shaders, but they typically aren't used much in standard applications. There is however another pipeline which is just the compute shader dispatch. Compute shaders are excellent at general purpose calculations involving large quantities of data and many computations. This report uses both pipelines, one for rendering and one for simulation.
 
-#CAPTION: the standard rendering pipeline [cite]
+#CAPTION: The standard rendering pipeline [cite]
 [[https://learn.microsoft.com/en-us/windows/win32/direct3d11/images/d3d11-pipeline-stages.jpg]]
 
 Compute shaders are dispatched in work groups, each group includes multiple shader invocations which are ran in parallel, the groups are arranged in 3 dimensions, we will only use 2 dimensions, and are capable of having up to 1024 members. The invocations in a group can co-ordinate, though sharing memory or waiting for other members in the group to do certain tasks. A group only finishes when every invocation in it has finished, effectively meaning that the worst case in the group is the one that matters most. Another main difference from CPU programming is how the GPU has a separate memory hierarchy. This includes global memory across all shader invocations, shared memory accessible within the work group (only available with compute shaders), and local memory available only to the one invocation. Compute shaders have a wide range of uses due to their general purpose parallel computation prowess, including matrix multiplications, convolutions, physics simulations and image processing. Any task that can benefit from parallel processing which can also be expressed in a GPU friendly manner is a candidate for improved speed using compute shaders.
@@ -217,48 +217,57 @@ This is a problem you have to keep in mind while programming with a large comput
 **** Methodology
 The test was divided into two parts:
 - User Interface
-  How well can a person with basic understanding of cellular automata intuit the controls for navigation and manipulation of the world state. This was done by asking the user to complete a set of tasks increasing in difficulty and specificity and measuring the time taken. The tasks were as follows:
-  1) Move around
-  2) Zoom out
-  3) Pause
-  4) Edit the state of some cells
-  5) Load the file at ~"grammar/brian.ca"~ at runtime
-
-  These tasks span a combination of simple user controls which are common in a wide variety of applications, to ones more specific and less intuitive.
+  How well can a person with basic understanding of cellular automata intuit the controls for navigation and manipulation of the world state. This was done by asking the user to complete a set of tasks increasing in difficulty and specificity and measuring the time taken. The tasks were as follows: Move around the simulation; Zoom out; Pause the simulation; Edit the state of cells within the automaton; Load the file ~"grammar/brain.ca"~ at runtime, changing the simulation to Brian's brain. These tasks were chosen aimed to be a mix of simple and Truant specific controls, which have few parallels in other software applications. The simple tasks aim to gauge how logical Truants control scheme is compared to the users impression of how it should work, these actions tend to be common in a variety of applications such as movement via the wasd/arrow keys. Less intuitive controls were also included such as editing a state of a cell and loading a file, these are Truant specific so I expect them to be significantly more difficult for the user to intuit.
 
 - Syntax Understanding
-  Can an individual familiar with basic computer science understand the grammar of a ca file. We see this by asking for them to complete two tasks and measuring their performance, the two tasks testing different aspects of cellular automata understanding. These were as follows:
+  Can an individual familiar with basic computer science understand the grammar of a ca file. this is evaluated by asking for them to complete tasks around both understanding and development of ca files and measuring their performance. The two tasks testing different aspects of cellular automata understanding. These were as follows:
   1) Interpretation of a .ca file
     The file chosen was ~"grammar/rps.ca"~, This file represents the cellular automata "rock paper scissors" visualising cells of 3 types each one overwriting one other given enough of it in the neighbourhood. This is a cellular automata even those familiar with the field will probably be unaware of meaning the user will have to interpret its functionality from the file, making it good for this test.
+    meow
+#+begin_src
+#grammar/rps.ca
+let initial : 0 , #ffffff;
+
+let r:1 , #ffff00;
+let p:2 , #00ffff;
+let s:3 , #ff00ff;
+
+initial -> r if rand < 0.333 else p if rand > 0.5 else s;
+
+r -> p if nm.p > 2;
+p -> s if nm.s > 2;
+s -> r if nm.r > 2;
+#+end_src
+
   2) Write a ca file for the automaton High Life, given the ca file for brains brain, the language specification and a textual description of the automaton.
     High life is a cellular automaton, which is quite simple, but with conditions for the transitioning that require being built up off a combination of simpler conditions. It also is visually pleasant making a nice reward for when successfully developed. The test subject was able to use and test their automata as many times as they needed, making ample use of the syntax errors Truant will provide if the ca file doesn't compile properly.
 **** Ethical Concerns
-The test subjects were made of my peers, who will remain anonymous, they were presented with the option to do it or not, and were given a safe comfortable environment to do the test in, which they were told they could opt out of at any point. They were informed of the expected duration of the two parts of the test (10m maximum, 30m maximum) and were provided with refreshments throughout. The test subjects were also offered a break following a completion of the first task.
+The test subjects were selected from my peers within the university, who will remain anonymous, 3 of them having experience in computer science and all of them having basic understanding of cellular automata. The ones with computer science experience will be marked with a star. They were presented with the option to do it or not, and were given a safe comfortable environment to do the test in, which they were told they could opt out of at any point. They were informed of the expected duration of the two parts of the test (10m maximum, 30m maximum) and were provided with refreshments throughout. The test subjects were also offered a break following a completion of the first task.
 
 Due to the consideration put into their comfort and willing participation throughout the test, all test subjects involved reported that "it was a positive experience", which they found "intuitive and comfortable".
 *** Results
 **** User Interface
-#+CAPTION: the time taken in seconds for each user to intuit the control for a specific action
-| User      | Move around | Zoom out | Pause | Edit state | Load a file |
-|-----------+-------------+----------+-------+------------+-------------|
-| Subject 1 |        2.37 |    10.42 |  2.32 |       5.22 |         393 |
-| Subject 2 |        5.24 |    14.53 |  3.58 |       4.82 |         405 |
-| Subject 3 |         3.2 |      5.9 |  3.48 |       4.73 |         220 |
-| Subject 4 |        3.54 |     4.48 |  2.55 |       4.29 |         248 |
-| Subject 5 |        4.34 |     9.12 |  2.31 |       5.04 |         135 |
-| Avg       |       3.738 |     8.89 | 2.848 |       4.82 |       280.2 |
+#+CAPTION: The time taken in seconds for each user to intuit the control for a specific action
+| User        | Move around | Zoom out | Pause | Edit state | Load a file |
+|-------------+-------------+----------+-------+------------+-------------|
+| Subject 1   |        2.37 |    10.42 |  2.32 |       5.22 |         393 |
+| Subject 2   |        5.24 |    14.53 |  3.58 |       4.82 |         405 |
+| Subject 3 \star |         3.2 |      5.9 |  3.48 |       4.73 |         220 |
+| Subject 4 \star |        3.54 |     4.48 |  2.55 |       4.29 |         248 |
+| Subject 5 \star |        4.34 |     9.12 |  2.31 |       5.04 |         135 |
+| Avg         |       3.738 |     8.89 | 2.848 |       4.82 |       280.2 |
 
 Each user seemed to find most of the controls that are standard in a lot of applications, such as movement and pausing to be trivial. Though they found more complex actions such as loading a file at runtime, which involves the command line to be much less intuitive. This makes sense as there is not much they could do to interpret them given no real guide or manual. This could be easily addressed by including a short list of controls in truants ~ReadMe.md~ file. I am happy though that the majority of commands were easily interpreted though, as you can see in columns 1-5 in table [n].
 **** Interacting With CA Files
-#+CAPTION: the time taken in seconds for each user to interpret/program a specific ca
-| User      | Interpretation | Programming | Programming involved debugging? |
-|-----------+----------------+-------------+---------------------------------|
-| Subject 1 |             34 |         283 | yes                             |
-| Subject 2 |             28 |         254 | yes                             |
-| Subject 3 |             29 |         133 | yes                             |
-| Subject 4 |             34 |         145 | yes                             |
-| Subject 5 |             22 |          97 | no                              |
-| Avg       |           29.4 |       182.4 |                                 |
+#+CAPTION: The time taken in seconds for each user to interpret/program a specific ca
+| User        | Interpretation | Programming | Programming involved debugging? |
+|-------------+----------------+-------------+---------------------------------|
+| Subject 1   |             34 |         283 | yes                             |
+| Subject 2   |             28 |         254 | yes                             |
+| Subject 3 \star |             29 |         133 | yes                             |
+| Subject 4 \star |             34 |         145 | yes                             |
+| Subject 5 \star |             22 |          97 | no                              |
+| Avg         |           29.4 |       182.4 |                                 |
 
 Interpretation of a automaton, seemed to be very fast which was good. The time taken for each person to describe it seemed to be simply the time it took for them to explain their thoughts on its action. each user seemed to have minimal struggle translating the rules and definitions in the file to english which means that the language is well presented and simple to read. The programming of the automaton seemed to be much more interesting as Test Subject 1 and 2 seemed to be able to do the task easily enough but had more difficulty with the computational thinking they would need to do. This I believe is due to their lack of computing experience, in constrast to test subjects 3-5 which are all computer science students. The computer science students seemed to complete the task with minimal ease.
 
@@ -278,7 +287,7 @@ I would have liked to include a probabilistic cellular automaton, such as forres
 
 *** Test Machine Specs
 #+ATTR_LATEX: :float nil
-#+CAPTION:specifications of the computer running the test
+#+CAPTION:Specifications of the computer running the test
 | Property   | Value                            |
 |------------+----------------------------------|
 | OS         | Arch Linux x86\_64               |
@@ -293,7 +302,7 @@ I would have liked to include a probabilistic cellular automaton, such as forres
 *** Test Results
 
 #+ATTR_LATEX: :float nil
-#+CAPTION:a table showing the amount of iterations each solver can do within 20 seconds
+#+CAPTION:A table showing the amount of iterations each solver can do within 20 seconds
 | Simulation    | Truant |  Golly |
 |---------------+--------+--------|
 | Game of Life  | 177483 |  59564 |
@@ -303,7 +312,7 @@ I would have liked to include a probabilistic cellular automaton, such as forres
 | Hash Life     | 177483 |  70650 |
 
 #+ATTR_LATEX: :height 6cm :float nil
-#+CAPTION:showing a visualisation of the data above
+#+CAPTION:Showing a visualisation of the data above
 [[./figures/golly_graph.png]]
 
 The reason 20 seconds was chosen was as it gives enough time to lead to stability and therein possible optimisations due to a sparse world grid and plausibly repeating stable patterns which HashLife can take significant advantage of [cite:@Hashlife].
