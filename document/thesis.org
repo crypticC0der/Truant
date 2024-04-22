@@ -7,9 +7,39 @@
 #+latex_header: \makeatletter \renewcommand\paragraph{\@startsection{paragraph}{4}{\z@} {-3.25ex\@plus -1ex \@minus -.2ex} {1.5ex \@plus .2ex} {\normalfont\normalsize\bfseries}} \setcounter{secnumdepth}{4} \makeatother
 #+latex_header: \makeatletter \renewcommand\paragraph{\@startsection{paragraph}{5}{\z@} {-3.25ex\@plus -1ex \@minus -.2ex} {1.5ex \@plus .2ex} {\normalfont\normalsize\bfseries}} \setcounter{secnumdepth}{5} \makeatother
 #+latex_header: \lstnewenvironment{myverbatim}[1][]{ \lstset{basicstyle=\ttfamily, frame=tb, #1}}{}
+#+latex_header: \newenvironment{dedication} {\clearpage \thispagestyle{empty} \vspace*{\stretch{1}} \itshape \raggedleft} {\par \vspace{\stretch{3}} \clearpage}
 
-* Abstract
-Cellular Automata are an integral part of the field of computational science, widely popularized by John Conway in 1970 through his Game of Life [cite:@9dca666c-8536-3d47-b0e4-6be2acc6bf4e], and have been used to simulate discrete physics, traffic planning and self replicating systems [cite:@Discrete-world]. Cellular Automata simulation is an interesting problem as it is the computation of a simple operation millions of times, where each calculation in a given time-step is self-contained [cite:@ilachinski2001cellular]. I am proposing a method of generating a compute shader to represent any cellular automaton of a given syntax. This allows computing of said automaton using the parallel processing capabilities of the GPU, therefore significantly speeding up the simulation. This is a complex system that intertwines language parsing, texture optimization, graphics programming, and computational science.
+
+\vspace{.5cm}
+#+ATTR_LATEX: :width 5cm
+[[./figures/manch.jpg]]
+
+\begin{center}
+This report is for the Degree of B.Sc Computer Science
+
+At the University of Manchester
+
+Within The Faculty of Science and Engineering
+\end{center}
+
+\vfill
+
+\begin{abstract}
+This project investigates the complexity of a system involving simulating cellular automata on the GPU. It follows the wolframian definition for Cellular Automata, which consists of a set of states, a grid of cells each having a single state from the set, and a function to update each state. The function is traditionally a simple logical calulcation involving the cell and its neighboring cells. The benifit of this approach is that there are significant gains in terms of parallel processing capabilities compared to CPU based simulations. This approach is tested thoroughly against the reccomended solver in a number of common simulations.
+
+This builds apon the research into cellular automaton simulation done by Andrew Trevorrow and Tom Rockicki for their general automaton simulator "Golly" and aims to surpass it and progress the field of cellular automata simulation.
+\end{abstract}
+\clearpage
+
+\section*{Acknowledgements}
+\begin{center}
+I would like to thank, Dr Uni Sattler, my project supervisor. She has been a tremendous help in both pushing me to try new things and stopping me pursuing too many dead ends. In particular her push to include probablistic automaton within Truants capabilities really helped me make as good of a project as I could.\\
+\vspace{0.5cm}
+I would also like to thank Rebecca Edwards and Katherine Vinten for telling me when to take a break and being here for me throughout.\\
+\vspace{0.5cm}
+Additionally I would love to thank my mother, my father and my eldest sister for lending an ear to my struggles in the development of Truant.
+\end{center}
+\clearpage
 
 \tableofcontents
 
@@ -18,10 +48,12 @@ Cellular Automata are an integral part of the field of computational science, wi
 Cellular Automata is a heavily researched area of computational science, with a long and storied history. I have been interested in this field since a young age and consistently have enjoyed approaching the problem from new angles. Graphics Programming was an obvious angle to take in terms of optimization due to how I can leverage the simplicity of updating a single cell, applying a parallel programming approach is obvious, and the GPU is the best environment for this approach. GPU programming also has a long history of research but few have tried to implement cellular automaton on it, and less have tried to approach this and develop a general solution.
 
 ** Project Proposal
-In this paper I aim to prove my Hypothesis which is that a general cellular automaton solver implemented to do its computation using the GPU's parallel processing capabilities can rival or even outperform some of the best general cellular automaton solvers on the market. The project will be designed with both speed and usability in mind, to ensure that it is capable of being interfaced with by a general audience with interest in the field of cellular automata. I strongly believe that this approach can be made to be both usable and incredibly efficient, and that is what I aim to prove. I will be taking into account a number of common optimizations on top of the parallelization focused approach, to ensure the program produced is able to compete with respected general cellular automaton solvers.
+Cellular Automata are an integral part of the field of computational science, widely popularized by John Conway in 1970 through his Game of Life [cite:@9dca666c-8536-3d47-b0e4-6be2acc6bf4e], and have been used to simulate discrete physics, traffic planning and self replicating systems [cite:@Discrete-world]. Cellular Automata simulation is an interesting problem as it is the computation of a simple operation millions of times, where each calculation in a given time-step is self-contained [cite:@ilachinski2001cellular]. I am proposing a method of generating a compute shader to represent any cellular automaton of a given syntax. This allows computing of said automaton using the parallel processing capabilities of the GPU, therefore significantly speeding up the simulation. This is a complex system that intertwines language parsing, texture optimization, graphics programming, and computational science.
+
+In this report I aim to prove that a general cellular automaton solver implemented to do its computation using the GPU's parallel processing capabilities can rival or even outperform some of the best general cellular automaton solvers on the market. The project will be designed with both speed and usability in mind, to ensure that it is capable of being interfaced with by a general audience with interest in the field of cellular automata. I strongly believe that this approach can be made to be both usable and incredibly efficient, and that is what I aim to prove. I will be taking into account a number of common optimizations on top of the parallelization focused approach, to ensure the program produced is able to compete with respected general cellular automaton solvers.
 
 ** Report Design
-Firstly the necessary technical background will be discussed to ensure understanding of the following sections and therein the achivements of this paper. This will include detailed explaination of cellular automata, GPU programming, the shaders I will be using and the language they will be programmed in. Once the an understanding of the background is reached, the requirements will be discussed, setting out clear goals for the project which can easily be tested in the evaluation sections. The Design of the program is then discussed, first going over the several approaches I took and then a comprehensive explaination of the design and philosophies of the program developed. Following this the specifications of the implementations are explained. Great detail is given to both the method of which an automaton is parsed and loaded and the optimizations in place to unsure the high speed. The program is evaluated in the following section, the tests taken and their reasoning are fully discussed and then conclusions are made about the results. Finally the report concludes with a discussion on the achivements made and the further work to be done.
+Firstly the necessary technical background will be discussed to ensure understanding of the following sections and therein the achivements of this report. This will include detailed explaination of cellular automata, GPU programming, the shaders I will be using and the language they will be programmed in. Once the an understanding of the background is reached, the requirements will be discussed, setting out clear goals for the project which can easily be tested in the evaluation sections. The Design of the program is then discussed, first going over the several approaches I took and then a comprehensive explaination of the design and philosophies of the program developed. Following this the specifications of the implementations are explained. Great detail is given to both the method of which an automaton is parsed and loaded and the optimizations in place to unsure the high speed. The program is evaluated in the following section, the tests taken and their reasoning are fully discussed and then conclusions are made about the results. Finally the report concludes with a discussion on the achivements made and the further work to be done.
 
 * Technical Background
 ** Cellular Automaton
