@@ -1,0 +1,8 @@
+\contentsline {figure}{\numberline {1}{\ignorespaces The standard rendering pipeline\blx@tocontentsinit {0}\autocite {RenderingPipeline}}}{10}{figure.1}%
+\contentsline {figure}{\numberline {2}{\ignorespaces OpenGL 4.3 programmable pipeline, with significant API calls \blx@tocontentsinit {0}\autocite {sorgenfrei2022compute}}}{12}{figure.2}%
+\contentsline {figure}{\numberline {3}{\ignorespaces Flowchart of the main design}}{16}{figure.3}%
+\contentsline {figure}{\numberline {4}{\ignorespaces The parse tree for game of life}}{18}{figure.4}%
+\contentsline {figure}{\numberline {5}{\ignorespaces The parse tree to be navigated for game of life}}{22}{figure.5}%
+\contentsline {figure}{\numberline {6}{\ignorespaces Simplified visualization of how work-groups overlap, with a 8x8 work-group, computing 6x6 cells, in a 12x12 world. There are four groups indicated by red, blue, green and purple. Each group is outlined by its colour, the outlines tend to overlap significantly. The area of each group is highlighted, with the cells calculated being highlighted by the groups specific colour.}}{26}{figure.6}%
+\contentsline {figure}{\numberline {7}{\ignorespaces Visualisation of a 32x32 compute group with the white cells being the cells simulated and the gray cells being cells only used to load their state into shared memory}}{28}{figure.7}%
+\contentsline {figure}{\numberline {8}{\ignorespaces Visualisation of the evaluation data}}{36}{figure.8}%

@@ -1,0 +1,5 @@
+\contentsline {table}{\numberline {1}{\ignorespaces Table of time per operation given a level of neighborhood optimization. Where m is time to check shared memory, b is time lost due to branching operations and t is time for data to be read from a texture. m \(\approx \) 0, b<t.}}{27}{table.1}%
+\contentsline {table}{\numberline {2}{\ignorespaces The time taken in seconds for each user to intuit the control for a specific action}}{32}{table.2}%
+\contentsline {table}{\numberline {3}{\ignorespaces The time taken in seconds for each user to interpret/program a specific ca}}{34}{table.3}%
+\contentsline {table}{\numberline {4}{\ignorespaces Specifications of the computer running the test}}{35}{table.4}%
+\contentsline {table}{\numberline {5}{\ignorespaces A table showing the number of iterations each cellular automata simulator can do within 20 seconds}}{36}{table.5}%
