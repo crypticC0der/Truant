@@ -6,7 +6,7 @@ Truant is a cellular automaton simulation for the gpu
 - glew
 - antlr4-runtime
 - freeglut
-- >64mb vram
+- \>64mb vram
 
 ## controls:
 - navigation via wasd/arrows
