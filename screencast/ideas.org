@@ -1,0 +1,110 @@
+#+title: Ideas
+
+introduction (2m) 36s / 36s
+explain what a ca is (1m) 1m11 / 1m47s
+explain gpu programming (1m) 1m32 / 3m 19s
+show truant (2m)  2m40/ 5m 59s
+explain parser (1m) 1m 6s / 7m 5s
+compare to others (1m) 1m 24 / 8m 29
+conclusion (1m)
+
+* introduction
+36s
+Hello, I am mj, a 3rd year computer science doing research into cellular automata under dr sattler. I belive i have found a new solution to the problem of simulating cellular automaton, a solution which is significantly faster than previous approaches, and I have been able to generalise this to cover a significant quantity of cellular automata by developing a programming language to define them in, which is then processed and simulated. The system built to do this is called Truant and i aim to demonstrate his capabilities in comparison to most other approaches. I hope you will enjoy it
+
+* cellular automaton
+1m 11
+Cellular automata is a feild of computational science i find particularly interesting. It involves simulating a grid of discrete cells, each a state from a set of possible states. The world grid updates due to a transition function which typically is a calculation involving the state of each cell and its neighboring cells. There are a number of common applications, one of which is John Conways Game of Life. Game of life aims to simulate how life spreads when faced with simple rules of death by lonlieness and overpopulation. It is turing complete and tends to converge to large stable patterns which can often be quite visually pleasant.
+
+Cellular automata lends itself to  parallel processing very easily due to being millions of self contained computations, we can use CPU multiprocessing as is traditionally done, but we could also try and solve this by running the simulation on the gpu, which has tens of thousands of cores, designed to run large tasks such as graphics processing, though we can use it for the purpose of simulating cellular automata thousands of cells at a time.
+
+* GPU programming
+1m 32
+The gpu typically uses the standard rendering pipeline, involving vertex and fragment shaders. vertex shaders are responsible for putting the veritices in a mesh into world space, and then the fragment shader is responsible for giving a pixel on the image a colour. All of these shaders are programmed in a language called GLSL, which stands for the opengl Shading Language which is somewhat similar to C. The standard rendering pipeline doesnt help us here though as each component has defined inputs and outputs.
+
+Though there is a type of general shader called a compute shader with its own rendering pipeline, which is capable of doing general tasks using the GPUs many cores, It has no predefined inputs and outputs but can manipulate memory bound to it. In our case we can generate a compute shader representing an automaton and bind a couple of textures representing the world grid to it. We can then use the compute shader to output a new texture which represents the updated world grid.
+
+We generate this new texture by dispatching a invocation of the compute shader for every cell, and then each invocation will compute the new state for that cell given the transition function and the current state of the cell and its neighbors, this new state then gets written to the new texture this is done in parallel for every cell, meaning we quickly have our updated world grid texture that we can easy feed back into the compute shader for the next update.
+
+[rendering pipeline]
+
+* truant demonstation
+This is much easier understood when youve seen what truant looks like and how it performs
+
+2m 40
+this is truant simulating Game of Life, it is locked at 60 updates per second as anything faster wont display on video,
+truant only simulates the parts of the world which are changing which is visualised here
+i can move around and edit the world state
+i can change it at runtime to other simulations such as brians brain
+if i turn off the update rate cap, this is capable of going up to n fps
+oh and i didnt mention its actually simulating 4x this [zoom out]
+there are dozens of other simulations, my personal favourate is forrest fire, which is probabilistic
+this simulates trees growing, lightning strikes and fire spreading
+i can modify the file representing the ca easily, i can change the colour of the trees to blue, i can set fire to no longer form randomly, and i can set trees to stop growing
+[end simulation]
+
+there is alot more you can do with truant, and you can see for yourself the performance it is capable of, the source code is at the end of the screencast if you want to try it out yourself
+
+* parser
+1m6s
+Truant is capable of loading any cellular automaton described in a grammar I designed, It uses a library called antlr to assist in generating a parse tree and then in navigating this parse tree it generates a fragment shader to render the simulation and a compute shader to update the simulation, To explain this i will use the example of conways game of life
+the code for life is on the left, with the parse tree on the right
+#+begin_src prog
+let dead, #000000;
+let alive, #ffffff;
+
+alive -> dead if (nm.alive > 3 |
+                  nm.alive < 2);
+dead -> alive if nm.alive = 3;
+#+end_src
+initially we describe the states and give them colours, so here, two states dead and alive, represented by black and white
+then we have the rules, alive cells die if they have more than 3 alive neighbors (due to overpopulation) or they die of lonlieness with less than 2 alive neighbors
+and dead cells will only become alive if they have 3 alive neighbors
+this file will get compiled to a compute shader with a switch statement that looks like this
+
+#+begin_src glsl
+switch(state){
+    case 1:
+        value = !((moore(1,pixel_coords)==3
+                    || moore(1,pixel_coords)==2))
+                ? 0 : value;
+        break;
+    case 0:
+        value = moore(1,pixel_coords)==3
+			? 1 : value;
+        break;
+}
+#+end_src
+
+you can see how the rules are adapted, with alive mapped to 1 and dead mapped to 0, the shader though has much more to it, including numerous optimizations. which for brevity im not showing here
+** slides
+life.ca + parse tree
+life.ca -> ... glsl
+
+* comparison
+1m 24
+When evaulating truants speed, The best comparison is golly, which is an open source cross platform application for exploring cellular automat, It has been in development and is the reccomended tool for simulating automaton due to both its range and its speed which few general cellular automaton solvers rival. Truant however does rival, in both of those areas
+
+in range golly does well having a standard form for its automata and a large number of examples covering most automaton you could want. sadly though it is incapable of probablistic cellular automata as that would mean computing every cell every timestep, which the cpu cannot do efficently. Truant however can due to leveraging the power of the gpu and its thousands of cores
+
+In performance Truant beats golly by around a factor 2, sometimes significantly more. This test was done over 4 automata, thouse being game of life due to being a staple of the genre. Brians Brain due to it being chaotic and multi state, Day/Night due to having large stable areas that can be optimized by both golly and truant and high as it is similar to life but arguably more interesting, it is also one of john conways favourate
+
+As you can see truant beats golly by quite a significant margin, which i am very happy with and proves the promise of my solution
+
+** slides
+golly homepage img + notes
+golly range
+truant v golly graph
+
+* conclusion
+25s
+Overall this project has
+- sucessfully explored new ways of simulating automata
+- pioneered a new and successful solution
+- laid the groundwork for further research into ca simulation
+
+To conclude, i think i have shown the capabilites of truant and I hope i have interested you in the feild of cellular automata and GPU programming, This is the most detail i can go into with the time i have, thank you for watching
+
+** slides
+overall points
+thanks for watching
